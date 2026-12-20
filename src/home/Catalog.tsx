@@ -1,177 +1,150 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { commands } from "../data/commands";
 import { moduleById, modules, type ModuleId } from "../data/modules";
+import { site } from "../data/site";
 import { useLang } from "../i18n/useLang";
-import { useTheme } from "../theme/ThemeProvider";
-import { Icon } from "../components/Icon";
-import { Graph2D } from "../graph/Graph2D";
-import { ModuleDetails } from "./ModuleDetails";
 import { CopyButton } from "../components/CopyButton";
 import { Sheet } from "../components/Sheet";
+import { DzeMark } from "../components/Brand";
+import { BotMessage, Invoked, UserMessage } from "../demos/ui";
 
-// three.js loads only after an explicit "Start 3D".
-const Scene3D = lazy(() => import("../graph/Scene3D"));
-type View = "list" | "map2d" | "map3d";
 const isModule = (v: string | null): v is ModuleId => !!v && v in moduleById;
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е");
 
-function webglOk() {
-  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
-}
+/** The catalog is the Gagnex server itself: modules are channels, grouped the way a real server groups them. */
+const GROUPS: { id: string; name: { ru: string; en: string }; items: ModuleId[] }[] = [
+  { id: "life", name: { ru: "Жизнь сервера", en: "Server life" }, items: ["giveaways", "fun", "levels", "voice", "suggestions", "confessions", "cards"] },
+  { id: "help", name: { ru: "Поддержка", en: "Support" }, items: ["tickets", "roles", "announce", "utility", "core"] },
+  { id: "order", name: { ru: "Порядок", en: "Order" }, items: ["moderation", "protection", "setup"] },
+];
+const SLUG: Record<ModuleId, { ru: string; en: string }> = {
+  giveaways: { ru: "розыгрыши", en: "giveaways" }, tickets: { ru: "тикеты", en: "tickets" }, moderation: { ru: "модерация", en: "moderation" },
+  voice: { ru: "голосовые", en: "voice-rooms" }, levels: { ru: "уровни", en: "levels" }, fun: { ru: "развлечения", en: "fun" },
+  setup: { ru: "настройка", en: "setup" }, core: { ru: "справка", en: "help" }, roles: { ru: "роли", en: "roles" },
+  protection: { ru: "защита", en: "protection" }, suggestions: { ru: "идеи", en: "suggestions" }, confessions: { ru: "анонимки", en: "confessions" },
+  announce: { ru: "объявления", en: "announcements" }, utility: { ru: "утилиты", en: "utility" }, cards: { ru: "карточки", en: "cards" },
+};
+const PEOPLE = ["Mariam", "Sandro", "Nika", "Luka", "Ana"];
+const DEMO_FOR: Partial<Record<ModuleId, string>> = { giveaways: "giveaway", tickets: "tickets", voice: "voice", levels: "levels", fun: "fun-actions", setup: "setup" };
+const TX = {
+  ru: { search: "Найти канал или команду", none: "Такого канала нет. Попробуй «мут» или «уровни».", when: "Когда нужен", cmds: "Команды", all: (n: number) => `Все команды (${n})`, demo: "Открыть демо", open: (s: string) => `Открыть канал ${s}` },
+  en: { search: "Find a channel or command", none: "No such channel. Try “mute” or “levels”.", when: "When you need it", cmds: "Commands", all: (n: number) => `All commands (${n})`, demo: "Open demo", open: (s: string) => `Open channel ${s}` },
+};
 
-/**
- * Module catalog. The list with search is the main view everywhere; wide screens can switch to a 2D map
- * or, after an explicit start, a 3D scene built from the same data. Losing WebGL falls back to 2D and keeps the selection.
- */
-export function Catalog() {
-  const { t, lang } = useLang();
-  const c = t.catalog;
-  const { tokens } = useTheme();
-  const [params, setParams] = useSearchParams();
-  const fromUrl = params.get("module");
-  const [selected, setSelected] = useState<ModuleId | null>(isModule(fromUrl) ? fromUrl : null);
-  const [q, setQ] = useState("");
-  const [view, setView] = useState<View>("list");
-  const [wide, setWide] = useState(false);
-  const [gl, setGl] = useState<boolean | null>(null);
-  const [lost, setLost] = useState(false);
-  const [reduced, setReduced] = useState(false);
-  const [inView, setInView] = useState(true);
-  const [yawStep, setYawStep] = useState(0);
-  const [sheet, setSheet] = useState(false);
-  // 3D starts only on an explicit click; the button shows loading while three.js arrives.
-  const [start3d, setStart3d] = useState<"idle" | "loading" | "ready">("idle");
-  const stage = useRef<HTMLDivElement>(null);
-  const id = useId();
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 960px)");
-    const rm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => { setWide(mq.matches); setReduced(rm.matches); };
-    on();
-    setGl(webglOk());
-    mq.addEventListener("change", on); rm.addEventListener("change", on);
-    return () => { mq.removeEventListener("change", on); rm.removeEventListener("change", on); };
-  }, []);
-  // Narrow screens always get the list.
-  useEffect(() => { if (!wide) setView("list"); }, [wide]);
-  // Deep link: /?module=tickets selects that module and shows its card.
-  useEffect(() => {
-    const v = params.get("module");
-    if (isModule(v)) { setSelected(v); document.getElementById(`mod-${v}`)?.scrollIntoView({ block: "center" }); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const begin3d = () => {
-    setStart3d("loading");
-    import("../graph/Scene3D").then(() => setStart3d("ready"), () => { setLost(true); setStart3d("idle"); setView("map2d"); });
-  };
-  // Stop drawing the 3D scene while it is off screen.
-  useEffect(() => {
-    const el = stage.current;
-    if (!el || view !== "map3d") return;
-    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting), { threshold: 0.05 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [view]);
-
-  const select = (m: ModuleId | null) => {
-    setSelected(m);
-    setParams((p) => { const n = new URLSearchParams(p); if (m) n.set("module", m); else n.delete("module"); return n; }, { replace: true, preventScrollReset: true });
-  };
-
-  const index = useMemo(() => modules.map((m) => ({
-    m, text: norm([m.name[lang], m.summary[lang], m.when[lang], ...commands.filter((x) => x.module === m.id).map((x) => `${x.name} ${x.desc[lang]} ${x.keys?.[lang] ?? ""}`)].join(" ")),
-  })), [lang]);
-  const words = norm(q).split(/\s+/).filter(Boolean);
-  const found = index.filter(({ text }) => words.every((w) => text.includes(w))).map((x) => x.m);
-  const can3d = gl === true && !lost;
-  const views: { v: View; label: string; icon: "list" | "map" | "cube" }[] = [
-    { v: "list", label: c.list, icon: "list" }, { v: "map2d", label: c.map2d, icon: "map" },
-    ...(can3d ? [{ v: "map3d" as View, label: c.map3d, icon: "cube" as const }] : []),
-  ];
-
+/** One module as a channel: someone runs a real command, Gagnidze answers with what the module does. */
+function ChannelPane({ id }: { id: ModuleId }) {
+  const { lang, to } = useLang();
+  const x = TX[lang];
+  const m = moduleById[id];
+  const cmds = commands.filter((c) => c.module === id);
+  const ex = cmds.filter((c) => c.example).slice(0, 3);
+  const who = PEOPLE[modules.findIndex((mm) => mm.id === id) % PEOPLE.length]!;
+  const demo = DEMO_FOR[id];
   return (
-    <div className="catalog">
-      <div className="catalog__bar">
-        <div className="search">
-          <label htmlFor={`${id}-q`} className="sr-only">{c.search}</label>
-          <Icon name="search" className="search__icon" />
-          <input id={`${id}-q`} type="search" className="input search__input" placeholder={c.placeholder} value={q} autoComplete="off" spellCheck={false} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        {wide && (
-          <div className="seg" role="radiogroup" aria-label={c.view}>
-            {views.map((x) => (
-              <button key={x.v} type="button" role="radio" aria-checked={view === x.v} onClick={() => setView(x.v)}>
-                <Icon name={x.icon} size={18} /> {x.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <p className="small muted" role="status">{lost ? c.lost3d : c.found(found.length)}</p>
-
-      {view === "list" ? (
-        found.length === 0 ? (
-          <div className="empty"><p>{c.empty}</p><button type="button" className="btn btn--sm" onClick={() => setQ("")}>{c.clear}</button></div>
-        ) : (
-          <ul className="mcards">
-            {found.map((m) => {
-              const on = selected === m.id;
-              const ex = commands.filter((x) => x.module === m.id && x.example).slice(0, 2);
-              return (
-                <li key={m.id} id={`mod-${m.id}`} className={`mcard ${on ? "is-selected" : ""}`}>
-                  <h3 className="mcard__head"><span className="mrow__icon"><Icon name={m.icon} size={20} /></span><span className="mcard__name">{m.name[lang]}</span></h3>
-                  {on && <span className="mcard__mark" aria-hidden="true">✓</span>}
-                  <p className="mcard__tag">{m.tagline[lang]}</p>
-                  <ul className="mcard__cmds" aria-label={c.commands}>
-                    {ex.map((x) => <li key={x.id}><code>{x.example}</code><CopyButton text={x.example!} /></li>)}
-                  </ul>
-                  <div className="mcard__foot">
-                    <span className="small muted">{c.forWhom[m.forWhom]}</span>
-                    <button type="button" className="btn btn--sm" aria-haspopup="dialog" aria-pressed={on} onClick={() => { select(m.id); setSheet(true); }}>{t.common.details}</button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )
-      ) : (
-        <div className="mapview">
-          <div ref={stage} className="mapview__stage" onKeyDown={(e) => {
-            if (view !== "map3d" || e.target !== e.currentTarget) return;
-            if (e.key === "ArrowLeft") { setYawStep((y) => y - 0.3); e.preventDefault(); }
-            if (e.key === "ArrowRight") { setYawStep((y) => y + 0.3); e.preventDefault(); }
-          }} tabIndex={view === "map3d" ? 0 : -1} aria-label={view === "map3d" ? c.sceneLabel : undefined}>
-            {view === "map2d" || !can3d ? (
-              <Graph2D selected={selected} onSelect={(m) => select(m)} />
-            ) : start3d !== "ready" ? (
-              <div className="mapview__start">
-                <p className="muted">{c.mapHint}</p>
-                <button type="button" className="btn btn--primary" aria-busy={start3d === "loading"} onClick={begin3d}><span><Icon name="cube" size={18} /> {c.start3d}</span></button>
-              </div>
-            ) : (
-              <Suspense fallback={<p className="mapview__loading" role="status">{c.loading3d}</p>}>
-                <Scene3D selected={selected} onSelect={(m) => select(m)} onLost={() => { setLost(true); setView("map2d"); }} tokens={tokens} reduced={reduced} active={inView} yawStep={yawStep} />
-              </Suspense>
+    <section className="chan" aria-labelledby={`chan-${id}`}>
+      <header className="chan__head">
+        <h3 id={`chan-${id}`} className="chan__name"><span aria-hidden="true">#</span>{SLUG[id][lang]}</h3>
+        <p className="chan__topic">{m.tagline[lang]}</p>
+      </header>
+      <div className="chan__log">
+        {ex[0] && <UserMessage name={who} time="21:02"><Invoked who={who} cmd={ex[0].example!} /></UserMessage>}
+        <BotMessage time="21:02">
+          <div className="answer">
+            <p className="answer__title">{m.name[lang]}</p>
+            <p>{m.summary[lang]}</p>
+            <p className="answer__when"><strong>{x.when}.</strong> {m.when[lang]}</p>
+            {ex.length > 0 && (
+              <ul className="answer__cmds" aria-label={x.cmds}>
+                {ex.map((c) => (
+                  <li key={c.id}><code>{c.example}</code><span className="answer__desc">{c.desc[lang]}</span><CopyButton text={c.example!} /></li>
+                ))}
+              </ul>
             )}
           </div>
-          <aside className="mapview__side panel" aria-live="polite">
-            {selected ? (
-              <>
-                <div className="mapview__head">
-                  <span className="mrow__icon"><Icon name={moduleById[selected].icon} size={20} /></span>
-                  <div><h3 className="mapview__title">{moduleById[selected].name[lang]}</h3><p className="small muted">{c.forWhom[moduleById[selected].forWhom]}</p></div>
-                  <button type="button" className="btn btn--icon btn--quiet" aria-label={t.common.close} onClick={() => select(null)}><Icon name="close" /></button>
-                </div>
-                <ModuleDetails id={selected} showLinks onSelect={(m) => select(m)} />
-              </>
-            ) : <p className="muted">{c.mapHint}</p>}
-          </aside>
+        </BotMessage>
+      </div>
+      <footer className="chan__foot">
+        <Link className="btn btn--sm" to={`${to("/commands")}?module=${id}`}>{x.all(cmds.length)}</Link>
+        {demo && <Link className="btn btn--sm btn--text" to={`${to("/demo")}?scenario=${demo}`}>{x.demo}</Link>}
+      </footer>
+    </section>
+  );
+}
+
+export function Catalog() {
+  const { lang } = useLang();
+  const x = TX[lang];
+  const [params, setParams] = useSearchParams();
+  const fromUrl = params.get("module");
+  const [selected, setSelected] = useState<ModuleId>(isModule(fromUrl) ? fromUrl : "giveaways");
+  const [q, setQ] = useState("");
+  const [wide, setWide] = useState(true);
+  const [sheet, setSheet] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px)");
+    const on = () => setWide(mq.matches);
+    on(); mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  useEffect(() => {
+    if (isModule(fromUrl)) document.getElementById(`ch-${fromUrl}`)?.scrollIntoView({ block: "center" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const match = useMemo(() => {
+    const s = norm(q.trim());
+    if (!s) return null;
+    return new Set(modules.filter((m) => {
+      const hay = norm([m.name.ru, m.name.en, SLUG[m.id].ru, SLUG[m.id].en, m.tagline[lang], m.summary[lang],
+        ...commands.filter((c) => c.module === m.id).flatMap((c) => [c.name, c.keys?.ru ?? "", c.keys?.en ?? ""])].join(" "));
+      return hay.includes(s);
+    }).map((m) => m.id));
+  }, [q, lang]);
+
+  const pick = (id: ModuleId) => {
+    setSelected(id);
+    setParams((p) => { const n = new URLSearchParams(p); n.set("module", id); return n; }, { replace: true, preventScrollReset: true });
+    if (!wide) setSheet(true);
+  };
+
+  return (
+    <div className="server">
+      <nav className="server__side" aria-label={site.serverName}>
+        <div className="server__title"><DzeMark size={22} /><span>{site.serverName}</span></div>
+        <div className="server__search">
+          <label className="sr-only" htmlFor="ch-search">{x.search}</label>
+          <input id="ch-search" className="input" type="search" placeholder={x.search} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-      )}
-      <Sheet open={sheet && view === "list" && !!selected} onClose={() => setSheet(false)} title={selected ? moduleById[selected].name[lang] : ""}>
-        {selected && <ModuleDetails id={selected} headingLevel={2} />}
+        {match && match.size === 0 && <p className="server__none" role="status">{x.none}</p>}
+        {GROUPS.map((g) => {
+          const items = g.items.filter((i) => !match || match.has(i));
+          if (!items.length) return null;
+          return (
+            <div key={g.id} className="server__group">
+              <p className="server__cat">{g.name[lang]}</p>
+              <ul>
+                {items.map((i) => {
+                  const on = selected === i;
+                  return (
+                    <li key={i} id={`ch-${i}`}>
+                      <button type="button" className="ch" aria-current={on && wide ? "true" : undefined} aria-label={wide ? undefined : x.open(SLUG[i][lang])} onClick={() => pick(i)}>
+                        <span className="ch__hash" aria-hidden="true">#</span>
+                        <span className="ch__name">{SLUG[i][lang]}</span>
+                        <span className="ch__tag">{moduleById[i].tagline[lang]}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </nav>
+      {wide && <div className="server__main"><ChannelPane key={selected} id={selected} /></div>}
+      <Sheet open={!wide && sheet} onClose={() => setSheet(false)} title={`# ${SLUG[selected][lang]}`}>
+        <ChannelPane id={selected} />
       </Sheet>
     </div>
   );

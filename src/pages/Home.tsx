@@ -1,3 +1,4 @@
+import { CopyButton } from "../components/CopyButton";
 import { Link } from "react-router";
 import { useLang } from "../i18n/useLang";
 import { InviteButton, Layout, useServerInvite } from "../components/Layout";
@@ -20,7 +21,7 @@ export function Home() {
             <p className="lead">{t.hero.lead}</p>
             <div className="hero__cta">
               <InviteButton size="lg" />
-              <Link className="btn btn--lg" to={to("/demo")}><Icon name="play" size={18} /> {t.hero.tryDemo}</Link>
+                <Link className="btn btn--lg" to={to("/demo")}><Icon name="play" size={18} /> {t.hero.tryDemo}</Link>
             </div>
           </div>
           <ProfileCard />
@@ -50,17 +51,20 @@ export function Home() {
       <section className="section" id="start" aria-labelledby="start-h">
         <div className="wrap">
           <div className="section-head"><h2 id="start-h">{t.connect.title}</h2></div>
-          <ol className="launch">
+          {/* Three real steps, shown as the command list they are. */}
+          <ol className="steps3">
             {t.connect.steps.map((s, i) => (
-              <li key={s.t}>
-                <span className="launch__n" aria-hidden="true">{i + 1}</span>
-                <h3>{i === 0 ? s.t : <code className="launch__cmd">{s.t}</code>}</h3>
-                <p className="muted">{s.d}</p>
+              <li key={s.t} className="steps3__row">
+                <span className="steps3__n">{i + 1}</span>
+                <div className="steps3__text">
+                  <h3 className={i === 0 ? "steps3__title" : "steps3__title steps3__title--cmd"}>{s.t}</h3>
+                  <p>{s.d}</p>
+                </div>
+                <div className="steps3__act">{i === 0 ? <InviteButton /> : <CopyButton text={s.t} />}</div>
               </li>
             ))}
           </ol>
           <div className="connect__cta">
-            <InviteButton size="lg" />
             {invite && <a className="btn btn--lg" href={invite} target="_blank" rel="noopener noreferrer"><Icon name="server" size={18} /> {t.profile.joinServer(site.serverName)}</a>}
             <Link className="btn btn--lg btn--quiet" to={to("/docs")}>{t.connect.docs}</Link>
           </div>
