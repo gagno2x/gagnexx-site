@@ -7,6 +7,8 @@ import "./styles/app.css";
 import { App } from "./App";
 
 const root = document.getElementById("root")!;
+// iOS Safari shows :active (the press-down state) only when a touch listener exists.
+document.addEventListener("touchstart", () => {}, { passive: true });
 
 /** If anything in the app throws, show a way out instead of a blank page: the error text and a settings reset. */
 class Guard extends Component<{ children: ReactNode }, { err: string | null }> {

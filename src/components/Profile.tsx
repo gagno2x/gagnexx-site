@@ -29,8 +29,8 @@ export function ProfileCard() {
           <Icon name="server" size={16} />
           {invite ? <a href={invite} target="_blank" rel="noopener noreferrer">{p.server(site.serverName)}</a> : <span>{p.server(site.serverName)}</span>}
         </p>
-        <button type="button" className="btn btn--sm pcard__open" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          {p.open}
+        <button type="button" className="pcard__open" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          {p.open} <Icon name="arrow" size={16} />
         </button>
       </div>
       <ProfileSheet open={open} onClose={() => setOpen(false)} invite={invite} />

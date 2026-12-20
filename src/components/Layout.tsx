@@ -10,11 +10,11 @@ import { pageMeta, type PageKey } from "../meta";
 
 export function InviteButton({ size = "md", className = "" }: { size?: "md" | "lg" | "sm"; className?: string }) {
   const { t } = useLang();
-  const cls = `btn btn--primary ${size === "lg" ? "btn--lg" : size === "sm" ? "btn--sm" : ""} ${className}`;
+  const cls = `btn btn--invite ${size === "lg" ? "btn--lg" : size === "sm" ? "btn--sm" : ""} ${className}`;
   if (!site.inviteUrl) return <button type="button" className={cls} disabled>{t.invite.unavailable}</button>;
   return (
     <a className={cls} href={site.inviteUrl} target="_blank" rel="noopener noreferrer">
-      <Icon name="discord" /> {t.invite.add}
+      <Icon name="discord" /> {t.invite.add} <Icon name="arrow" size={18} className="btn__arrow" />
     </a>
   );
 }

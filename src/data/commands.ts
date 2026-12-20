@@ -2,7 +2,7 @@ import type { L10n } from "../i18n/types";
 import type { ModuleId } from "./modules";
 
 /**
- * Command catalog, taken from the bot's registry and module help (v0.6.0, 54 registered commands).
+ * Command catalog, taken from the bot's registry and module help (v0.7.0: 56 registered, then /emoji → 57).
  * Names stay original in both languages. `perm` is filled only where the bot's code confirms the check.
  * `audience` says who the command is for (members, staff, owners) and drives the role filter.
  *
@@ -34,7 +34,7 @@ const P = {
   mod: { ru: "Модераторы; бот проверяет права и иерархию ролей", en: "Moderators; the bot checks permissions and role hierarchy" },
 } satisfies Record<string, L10n>;
 
-const OWNER = new Set(["gx-setup", "gx-settings", "gx-logs", "gx-staff", "gx-modules", "automod", "confession-setup", "voice-setup", "roles-add", "levels", "fun-gif", "fun-sticker"]);
+const OWNER = new Set(["welcome", "custom", "emoji", "gx-setup", "gx-settings", "gx-logs", "gx-staff", "gx-modules", "automod", "confession-setup", "voice-setup", "roles-add", "levels", "fun-gif", "fun-sticker"]);
 const STAFF = new Set(["gx-brief", "mod", "mod-purge", "case", "ticket-transcript", "lockdown", "suggestion", "confession-mod", "announce-create", "announce-panel", "announce-stats", "ban", "kick", "mute", "unmute", "warn"]);
 const c = (id: string, name: string, module: ModuleId, ru: string, en: string, extra: Partial<Command> = {}): Command =>
   ({ id, name, module, kind: "slash", desc: { ru, en }, audience: OWNER.has(id) ? "owner" : STAFF.has(id) ? "staff" : "member", ...extra });
@@ -106,7 +106,8 @@ export const commands: Command[] = [
   c("ticket-transcript", "/ticket transcript", "tickets", "Транскрипт тикета, только для стаффа. Хранится ограниченный срок", "Ticket transcript, staff only. Kept for a limited time", { example: "/ticket transcript", perm: P.staff, keys: { ru: "тикет поддержка обращение транскрипт", en: "ticket support transcript" } }),
 
   // Roles
-  c("roles-add", "/roles add", "roles", "Добавить роль в панель самовыдачи. Роли с правами админа или модератора отклоняются", "Add a role to a self-role panel. Roles with admin or moderator permissions are refused", { example: "/roles add", keys: { ru: "роли панель самовыдача", en: "self roles panel" } }),
+  c("roles-add", "/roles create · add · remove · publish · list", "roles", "Панели самовыдачи ролей: создать, добавить роль (можно временную), убрать, опубликовать. Роли с правами админа или модератора отклоняются", "Self-role panels: create, add a role (temporary too), remove, publish. Roles with admin or moderator rights are refused", { example: "/roles add panel:1 role:@Новости emoji:📰", perm: { ru: "Нужно право «Управление ролями»", en: "Requires Manage Roles" }, keys: { ru: "роли панель самовыдача", en: "roles panel self" } }),
+  c("welcome", "/welcome setup · autorole · rules · test", "roles", "Приветствие и прощание, начальная роль для новичков, правила с кнопкой принятия, предпросмотр приветствия", "Welcome and goodbye, a starting role for newcomers, rules with an accept button, a welcome preview", { example: "/welcome setup channel:#welcome message:Привет, {user}!", perm: P.manageServer, keys: { ru: "приветствие автороль правила", en: "welcome autorole rules" } }),
 
   // Protection
   c("automod", "/automod", "protection", "Готовые правила встроенного AutoMod Discord: спам, упоминания, инвайты, мат. Есть режим «только журнал»", "Ready-made Discord AutoMod rules: spam, mentions, invites, profanity. Has a log-only mode", { example: "/automod", keys: { ru: "автомод спам фильтр мат", en: "automod spam filter" } }),
@@ -130,9 +131,14 @@ export const commands: Command[] = [
   c("suggestion", "/suggestion status · channel", "suggestions", "Статус идеи с уведомлением автору, канал идей", "Idea status with a note to the author, the ideas channel", { example: "/suggestion status" }),
 
   // Confessions
-  c("confess", "/confess", "confessions", "Написать анонимно или от своего имени в канал анонимок, можно с картинкой", "Post anonymously or as yourself to the confessions channel, images allowed", { example: "/confess text:Спасибо за вчерашнюю игру!", keys: { ru: "анонимно анонимка признание", en: "anonymous confession" } }),
-  c("confession-setup", "/confession setup", "confessions", "Канал, кулдаун, премодерация, разрешить посты от своего имени", "Channel, cooldown, review, allow named posts", { example: "/confession setup cooldown_minutes:15 review:True", perm: P.manageServer }),
+  c("confess", "/confess", "confessions", "Написать анонимно или от своего имени в канал анонимок, можно с картинкой и полем «Кому» текстом. Упоминания отклоняются", "Post anonymously or as yourself to the confessions channel, with an image and a plain-text “To whom”. Mentions are refused", { example: "/confess text:Спасибо за игру! to:тому, кто сидел у окна", keys: { ru: "анонимно анонимка признание", en: "anonymous confession" } }),
+  c("confession-setup", "/confession setup · panel", "confessions", "Канал, кулдаун, премодерация, посты от своего имени; панель с кнопками для отправки", "Channel, cooldown, review, named posts; a panel with buttons to post", { example: "/confession setup cooldown_minutes:15 review:True", perm: P.manageServer }),
   c("confession-mod", "/confession block · unblock · reveal · delete", "confessions", "Модерация анонимок. Каждый просмотр автора записывается в журнал", "Confession moderation. Every author reveal is logged", { example: "/confession delete number:12", perm: P.manageMessages, keys: { ru: "удалить заблокировать автор", en: "delete block author" } }),
+
+  // Custom commands
+  c("c", "/c", "custom", "Запустить команду сервера; при наборе бот подсказывает список", "Run a server command; the bot suggests names as you type", { example: "/c name:правила", keys: { ru: "своя команда запустить", en: "custom run" } }),
+  c("custom", "/custom add · remove · list", "custom", "Создать свою команду: текст, картинка, цвет, {user} {server} {members} {channel}. До 100 на сервер", "Create a command: text, image, colour, {user} {server} {members} {channel}. Up to 100 per server", { example: "/custom add name:привет response:Привет, {user}!", perm: P.manageServer, keys: { ru: "свои команды ответ", en: "custom commands reply" } }),
+  c("emoji", "/emoji add · remove · list · server", "custom", "Свои эмодзи бота: он подставляет их вместо обычных. server загружает их на этот сервер", "The bot's own emojis, used instead of standard ones. server uploads them to this server", { example: "/emoji add meaning:cool name:smug", perm: { ru: "Только владелец бота; для server боту нужно право «Управлять выражениями»", en: "Bot owner only; server needs the bot to have Manage Expressions" }, keys: { ru: "эмодзи свои", en: "emoji custom" } }),
 
   // Voice
   c("voice-setup", "/voice setup", "voice", "Создать канал «Войти, чтобы создать»", "Create a “Join to create” channel", { example: "/voice setup", keys: { ru: "голос войс комната", en: "voice room" } }),

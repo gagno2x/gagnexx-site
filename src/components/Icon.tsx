@@ -1,6 +1,6 @@
 import type { IconName } from "../data/modules";
 
-export type UiIcon = IconName | "copy" | "check" | "search" | "palette" | "close" | "menu" | "link" | "reset" | "discord" | "external"
+export type UiIcon = IconName | "copy" | "check" | "search" | "palette" | "close" | "menu" | "link" | "reset" | "discord" | "external" | "arrow"
   | "sun" | "moon" | "monitor" | "chevron" | "list" | "map" | "cube" | "user" | "play" | "server" | "alert";
 
 /** Line icons on a 24px grid, 1.7px stroke. */
@@ -30,6 +30,7 @@ const paths: Record<UiIcon, string> = {
   reset: "M4 12a8 8 0 108-8 8 8 0 00-6 2.7M4 4v5h5",
   discord: "M8 7c1.2-.5 2.6-.8 4-.8s2.8.3 4 .8l1.5-1.5c1.8.8 3 2.3 3.5 4 .6 2.3.5 4.8 0 7-1.3 1-2.7 1.7-4.2 2l-1-1.8M8 7L6.5 5.5c-1.8.8-3 2.3-3.5 4-.6 2.3-.5 4.8 0 7 1.3 1 2.7 1.7 4.2 2l1-1.8M7.5 16c2.8 1.3 6.2 1.3 9 0M9.5 13a1 1 0 100-2 1 1 0 000 2zM14.5 13a1 1 0 100-2 1 1 0 000 2z",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+  arrow: "M5 12h14M13 6l6 6-6 6",
   sun: "M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19",
   moon: "M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z",
   monitor: "M3 5h18v11H3zM8 20h8M12 16v4",

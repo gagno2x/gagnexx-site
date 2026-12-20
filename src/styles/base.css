@@ -29,7 +29,7 @@
 :root[data-side="light"] { --drop: 0 12px 24px -16px rgb(20 24 36 / 0.28); --mark-edge: #0E0F13; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; background: var(--bg); scrollbar-gutter: stable; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 var(--fs-md)/1.6 var(--font-body); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 img, svg, canvas { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -68,7 +68,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.9em; }
   min-height: var(--h); padding: 0 16px; border-radius: var(--r-sm);
   border: 1px solid var(--edge); background: var(--raised); color: var(--text);
   font: 600 var(--fs-sm)/1.2 var(--font-body); text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow 0.08s linear;
   -webkit-tap-highlight-color: transparent; user-select: none;
 }
 .btn { box-shadow: inset 0 1px 0 var(--bevel), 0 3px 0 var(--base), 0 8px 16px -12px rgb(0 0 0 / 0.6); }
@@ -83,6 +83,19 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 .btn--primary:active { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 0 color-mix(in srgb, var(--accent) 45%, #000); }
 .btn--primary:hover { background: var(--accent); filter: brightness(1.08); }
 :root[data-side="light"] .btn--primary:hover { filter: brightness(0.92); }
+/* Add to Discord: the one warm, light action on the page. */
+.btn--invite { background: #EEDDC5; border-color: #F6EADA; color: #17130D;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 3px 0 #9C8668, 0 10px 18px -12px rgb(0 0 0 / 0.7); }
+.btn--invite:hover { background: #F3E6D3; }
+.btn--invite:active { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 0 #9C8668; }
+.btn--invite .btn__arrow { margin-left: 2px; transition: transform var(--dur) var(--ease); }
+.btn--invite:hover .btn__arrow { transform: translateX(3px); }
+/* Try the demo: graphite with a light outline and a start icon. */
+.btn--demo { background: #252832; border-color: #C9CFD9; color: #EEF1F5;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 0 #0C0D11, 0 10px 18px -12px rgb(0 0 0 / 0.7); }
+.btn--demo:hover { background: #2D313C; }
+.btn--demo:active { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 0 #0C0D11; }
+:root[data-side="light"] .btn--demo { border-color: #252832; }
 .btn--quiet { background: transparent; border-color: transparent; box-shadow: none; }
 .btn--quiet:hover { background: var(--raised); }
 .btn--lg { --h: 52px; padding: 0 22px; font-size: var(--fs-md); }

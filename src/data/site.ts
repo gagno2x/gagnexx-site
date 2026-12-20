@@ -1,6 +1,7 @@
 /**
  * Public facts and links. Nothing here is secret: the bot token and .env never reach the site.
- * Sources: the bot's v0.6 release (log: "Registered 54 commands", "Logged in as Gagnidze#8717"),
+ * Sources: the bot's v0.7 release (log: "Registered 56 commands", "Logged in as Gagnidze#8717"; /emoji was added
+ * right after, so the registry now holds 57), its invite builder, and a GagneXx server invite checked against Discord's API.
  * its invite builder, and a GagneXx server invite checked against Discord's API.
  * A link set to null shows a clear "not available yet" state instead of a broken button.
  */
@@ -11,9 +12,9 @@ export const site = {
   mark: "DZE",
   /** Discord server of the project. */
   serverName: "Gagnex",
-  version: "0.6.0",
-  commandCount: 54,
-  moduleCount: 15,
+  version: "0.7.0",
+  commandCount: 57,
+  moduleCount: 16,
   testCount: 54,
   /** Discord application / bot user ID. */
   clientId: "1584161096808403137",
@@ -55,8 +56,8 @@ export const invitePermissions: { ru: string; en: string; why: { ru: string; en:
   { ru: "Управление ролями", en: "Manage Roles", why: { ru: "панели ролей, автороль, награды за уровни", en: "role panels, autorole, level rewards" } },
   { ru: "Управление сервером", en: "Manage Server", why: { ru: "правила встроенного AutoMod Discord", en: "Discord's built-in AutoMod rules" } },
   { ru: "Управление сообщениями", en: "Manage Messages", why: { ru: "очистка, модерация анонимок", en: "purge, confession moderation" } },
-  { ru: "Управление ветками", en: "Manage Threads", why: { ru: "тикеты в ветках, ветки ответов", en: "thread tickets, reply threads" } },
-  { ru: "Создание публичных веток", en: "Create Public Threads", why: { ru: "обсуждение идей и анонимок", en: "discussion of suggestions and confessions" } },
+  { ru: "Управление ветками", en: "Manage Threads", why: { ru: "тикеты в ветках, ветки обсуждения идей", en: "thread tickets, idea discussion threads" } },
+  { ru: "Создание публичных веток", en: "Create Public Threads", why: { ru: "обсуждение идей", en: "idea discussions" } },
   { ru: "Создание приватных веток", en: "Create Private Threads", why: { ru: "тикеты в виде веток", en: "tickets as threads" } },
   { ru: "Отправка сообщений в ветках", en: "Send Messages in Threads", why: { ru: "ответы внутри веток", en: "replies inside threads" } },
   { ru: "Тайм-аут участников", en: "Moderate Members", why: { ru: "/mute, /mod timeout", en: "/mute, /mod timeout" } },

@@ -2,7 +2,7 @@ import type { L10n } from "../i18n/types";
 
 export type ModuleId =
   | "core" | "setup" | "giveaways" | "moderation" | "tickets" | "roles" | "protection" | "levels"
-  | "fun" | "suggestions" | "confessions" | "voice" | "announce" | "utility" | "cards";
+  | "fun" | "suggestions" | "confessions" | "custom" | "voice" | "announce" | "utility" | "cards";
 
 export type DemoId = "giveaway" | "tickets" | "voice" | "levels" | "fun" | "setup";
 
@@ -29,7 +29,7 @@ export type IconName =
   | "core" | "setup" | "gift" | "shield" | "ticket" | "roles" | "lock" | "levels" | "spark"
   | "idea" | "mask" | "voice" | "megaphone" | "tool" | "card";
 
-/** The 15 modules of GAGNEXX v0.5.0. Each one is switched on or off per server with /gx modules. */
+/** The 16 modules of Gagnidze v0.7.0. Each one is switched on or off per server with /gx modules. */
 export const modules: BotModule[] = [
   {
     id: "giveaways", icon: "gift", entry: true, demo: "giveaway", forWhom: "both",
@@ -156,12 +156,23 @@ export const modules: BotModule[] = [
     id: "confessions", icon: "mask", forWhom: "members",
     name: { ru: "Анонимки", en: "Confessions" }, short: { ru: "Анонимки", en: "Confessions" },
     summary: {
-      ru: "/confess отправляет текст и картинку анонимно или от своего имени в отдельный канал. Ответы в ветках, кулдаун 15 минут, премодерация по желанию. Просмотр автора модератором пишется в журнал.",
-      en: "/confess posts text and an image anonymously or as yourself to a dedicated channel. Replies in threads, a 15-minute cooldown, optional review. A moderator revealing the author is always logged.",
+      ru: "/confess отправляет текст и картинку анонимно или от своего имени в отдельный канал, можно указать «Кому» простым текстом. Упоминания и @everyone отклоняются, кулдаун 15 минут, премодерация по желанию. Просмотр автора модератором пишется в журнал.",
+      en: "/confess posts text and an image anonymously or as yourself to a dedicated channel, with an optional plain-text “To whom”. Mentions and @everyone are refused, a 15-minute cooldown, optional review. A moderator revealing the author is always logged.",
     },
     tagline: { ru: "Анонимные посты под контролем модераторов", en: "Anonymous posts that moderators keep in check" },
     when: { ru: "Когда сообществу хочется писать анонимно, а модераторам — держать это под контролем.", en: "When the community wants to post anonymously and moderators need to keep it in check." },
     example: "/confess text:Спасибо за вчерашнюю игру!",
+  },
+  {
+    id: "custom", icon: "spark", forWhom: "both",
+    name: { ru: "Свои команды", en: "Custom commands" }, short: { ru: "Свои команды", en: "Custom" },
+    summary: {
+      ru: "Стафф создаёт свои ответы с картинкой и цветом, участники запускают их через /c с подсказками. Можно {user}, {server}, {members}, {channel}; упоминания запрещены. Владелец бота добавляет свои эмодзи через /emoji, и бот подставляет их вместо обычных.",
+      en: "Staff create their own replies with an image and colour; members run them with /c, with suggestions as they type. {user}, {server}, {members}, {channel} work; mentions are refused. The bot owner adds emojis with /emoji and the bot uses them instead of standard ones.",
+    },
+    tagline: { ru: "Свои ответы с картинками: /c название", en: "Your own replies with images: /c name" },
+    when: { ru: "Когда на сервере есть повторяющиеся ответы: правила, ссылки, приветствия, мемы.", en: "When the server keeps repeating the same answers: rules, links, greetings, memes." },
+    example: "/c name:правила",
   },
   {
     id: "announce", icon: "megaphone", forWhom: "staff",

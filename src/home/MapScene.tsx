@@ -5,6 +5,7 @@ import { moduleById, type ModuleId } from "../data/modules";
 import { groups, type GroupId } from "../data/groups";
 import type { Tokens } from "../theme/ThemeProvider";
 import { MAP_TX } from "./ModuleMap";
+import { busyLeft, inputBusy, shardGeometry, studio } from "../three/obsidian";
 
 /*
  * The module map as black volcanic glass on a table, lit by one narrow light from the side.
@@ -34,111 +35,24 @@ const MOD_SIZE = { w: 1.95, d: 0.74, t: 0.3 };
  */
 const SLOTS: Record<GroupId, [number, number][]> = {
   events: [[-2.4, -0.55], [-4.45, -0.55], [-2.4, 0.4], [-4.45, 0.4], [-2.4, 1.35], [-4.45, 1.35], [-3.42, 2.3]],
-  support: [[2.4, -0.55], [4.45, -0.55], [2.4, 0.4], [4.45, 0.4], [3.42, 1.35]],
+  support: [[2.4, -0.55], [4.45, -0.55], [2.4, 0.4], [4.45, 0.4], [2.4, 1.35], [4.45, 1.35]],
   order: [[-2.3, 3.25], [0, 3.45], [2.3, 3.25]],
 };
 const MOD_POS = new Map<ModuleId, THREE.Vector3>();
 for (const g of groups) g.items.forEach((id, i) => { const [x, z] = SLOTS[g.id][i]!; MOD_POS.set(id, new THREE.Vector3(x, 0, z)); });
 
-/**
- * What the glass reflects: a dark studio with two narrow light strips and a dim overhead panel.
- * Black glass then stays black, and only some facets catch a sharp bright line, like a photo of real obsidian.
- */
-function studio() {
-  const sc = new THREE.Scene();
-  sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: "#020203", side: THREE.BackSide })));
-  // Strip brightness is HDR: glass reflects only ~4% head-on, so the lights must be studio-bright to show at all.
-  const strip = (w: number, h: number, pos: [number, number, number], c: string, power: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(power), side: THREE.DoubleSide }));
-    m.position.set(...pos); m.lookAt(0, 0, 0); sc.add(m);
-  };
-  // The plates face up, so they mirror the sky above and beyond the camera: put the lights there.
-  strip(16, 0.9, [0, 10, -9], "#FFFFFF", 26);
-  strip(0.7, 12, [-8, 11, -3], "#DDE4EE", 16);
-  strip(0.5, 9, [9, 9, -2], "#AEB8C8", 10);
-  strip(12, 12, [0, 14, 2], "#3A3F48", 0.6);
-  return sc;
-}
-
-/** Small seeded random, so every shard keeps the same shape between renders. */
-function rng(seed: string) {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-
-/**
- * A knapped piece of obsidian: an irregular outline, a broken side, and a top made of conchoidal facets that rise to
- * an off-centre ridge. Flat-shaded, so every facet catches the light on its own like real volcanic glass.
- * Groups: 0 = top facets (the polished face), 1 = sides and bottom (the fracture).
- */
-function shardGeometry(w: number, d: number, t: number, seed: string, n = 7) {
-  const r = rng(seed);
-  const ring = (scale: number, y: number, jitterY: number) => Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + (r() - 0.5) * 0.55;
-    const k = scale * (0.74 + r() * 0.28);
-    return new THREE.Vector3(Math.cos(a) * (w / 2) * k, y + (r() - 0.5) * jitterY, Math.sin(a) * (d / 2) * k);
-  });
-  const bottom = ring(0.9, 0, 0);
-  const rim = ring(1, t * 0.42, t * 0.34);
-  const mid = rim.map((p, i) => new THREE.Vector3(p.x * (0.6 + r() * 0.1), t * (0.8 + r() * 0.12) + (i % 2 ? 0 : t * 0.06), p.z * (0.58 + r() * 0.1)));
-  const apex = new THREE.Vector3((r() - 0.5) * w * 0.34, t * 1.02, (r() - 0.5) * d * 0.28);
-  const top: number[] = [], topN: number[] = [], side: number[] = [];
-  const tri = (out: number[], a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-  /**
-   * A conchoidal facet: the triangle is subdivided and its middle pressed in like a shell, with smooth normals inside
-   * the facet and a sharp ridge at its border. The light then flows across each scoop instead of flashing flat.
-   */
-  const scoop = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, depth: number) => {
-    const k = 4;
-    const n0 = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
-    const pts: THREE.Vector3[] = []; const idx: number[] = [];
-    const id = (i: number, j: number) => (i * (2 * k + 3 - i)) / 2 + j;
-    for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) {
-      const u = i / k, v = j / k, w = 1 - u - v;
-      const p = new THREE.Vector3().addScaledVector(a, w).addScaledVector(b, u).addScaledVector(c, v);
-      p.addScaledVector(n0, -depth * 27 * u * v * w);
-      pts.push(p);
-    }
-    for (let i = 0; i < k; i++) for (let j = 0; j < k - i; j++) {
-      idx.push(id(i, j), id(i + 1, j), id(i, j + 1));
-      if (j < k - i - 1) idx.push(id(i + 1, j), id(i + 1, j + 1), id(i, j + 1));
-    }
-    const g = new THREE.BufferGeometry().setFromPoints(pts); g.setIndex(idx); g.computeVertexNormals();
-    const P = g.getAttribute("position"), N = g.getAttribute("normal");
-    for (const q of idx) { top.push(P.getX(q), P.getY(q), P.getZ(q)); topN.push(N.getX(q), N.getY(q), N.getZ(q)); }
-    g.dispose();
-  };
-  const dep = t * 0.12;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    // polished face: rim → mid band as two shells, then a shell up to the ridge
-    scoop(rim[i]!, mid[j]!, mid[i]!, dep); scoop(rim[i]!, rim[j]!, mid[j]!, dep);
-    scoop(mid[i]!, mid[j]!, apex, dep);
-    // fracture: rim down to the base, and the base
-    tri(side, bottom[i]!, rim[j]!, rim[i]!); tri(side, bottom[i]!, bottom[j]!, rim[j]!);
-    tri(side, bottom[j]!, bottom[i]!, new THREE.Vector3(0, 0, 0));
-  }
-  // Side normals stay flat (a crisp fracture); top normals come from the shells above.
-  const sideG = new THREE.BufferGeometry(); sideG.setAttribute("position", new THREE.Float32BufferAttribute(side, 3)); sideG.computeVertexNormals();
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute([...top, ...side], 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute([...topN, ...(sideG.getAttribute("normal").array as Float32Array)], 3));
-  g.addGroup(0, top.length / 3, 0);
-  g.addGroup(top.length / 3, side.length / 3, 1);
-  sideG.dispose();
-  return g;
-}
-
 /** Obsidian: black glass (n≈1.49), mirror-smooth facets with a faint silver sheen, a slightly duller fracture. */
 function useGlass(tokens: Tokens) {
-  return useMemo(() => {
+  // Materials are created once: a palette change only recolours the accent, so no shader has to recompile.
+  const glass = useMemo(() => {
     const face = new THREE.MeshPhysicalMaterial({ color: "#010102", roughness: 0.04, metalness: 0, ior: 1.49, clearcoat: 1, clearcoatRoughness: 0.02,
       envMapIntensity: 1, flatShading: false, transparent: true });
     const side = new THREE.MeshPhysicalMaterial({ color: "#030305", roughness: 0.16, metalness: 0, ior: 1.49, clearcoat: 0.7, clearcoatRoughness: 0.1,
       envMapIntensity: 0.7, flatShading: true, transparent: true });
-    return { face, side, accent: new THREE.Color(tokens.accent), none: new THREE.Color("#000000") };
-  }, [tokens.accent]);
+    return { face, side, accent: new THREE.Color("#C9D3DF"), none: new THREE.Color("#000000") };
+  }, []);
+  glass.accent.set(tokens.accent);
+  return glass;
 }
 
 function Plate({ size, pos, glass, name }: { size: { w: number; d: number; t: number }; pos: THREE.Vector3; glass: ReturnType<typeof useGlass>; name: string }) {
@@ -301,7 +215,10 @@ function Scene({ open, selected, tokens, reduced, labels }: Props) {
     const dze = labels.current.get("dze");
     if (dze) { tmp.set(0, 1.15, 0.05).project(camera); dze.style.transform = `translate(${((tmp.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -50%)`; }
     // Keep drawing while something moves, or while an open branch is pulsing and the map is on screen.
-    if (moving || (!reduced && open && visible.current) || (!reduced && selected && visible.current)) invalidate();
+    // While something moves keep drawing every frame; pulses only need ~30 fps; a fresh press always goes first.
+    if (inputBusy()) window.setTimeout(invalidate, busyLeft() + 16);
+    else if (moving) invalidate();
+    else if (!reduced && visible.current && (open || selected)) window.setTimeout(invalidate, 33);
   });
   const lineColor = tokens.kind === "dark" ? tokens.edge : "#8B93A1";
   return (

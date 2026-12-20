@@ -131,6 +131,15 @@ export function ModuleMap() {
   const [mode, setMode] = useState<"tree" | "3d">("tree");
   const [reduced, setReduced] = useState(false);
   const labels = useRef(new Map<string, HTMLButtonElement>());
+  const stage = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  // The 3D map loads only when it comes close to the viewport, so it never competes with the first screen.
+  useEffect(() => {
+    if (mode !== "3d" || near || !stage.current) return;
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "400px 0px" });
+    io.observe(stage.current);
+    return () => io.disconnect();
+  }, [mode, near]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 960px)");
@@ -175,11 +184,11 @@ export function ModuleMap() {
 
   return (
     <div className="map map--3d">
-      <div className="map__stage" role="group" aria-label={x.scene}>
-        <Suspense fallback={<div className="map__loading" />}>
+      <div className="map__stage" role="group" aria-label={x.scene} ref={stage}>
+        {near && <Suspense fallback={<div className="map__loading" />}>
           <MapScene open={open} selected={selected} onGroup={onGroup} onModule={onModule} tokens={tokens} reduced={reduced} labels={labels}
             onLost={() => setMode("tree")} lang={lang} />
-        </Suspense>
+        </Suspense>}
         <p className="map__hint map__hint--over">{x.hint}</p>
       </div>
       <aside className="map__side" aria-live="polite">

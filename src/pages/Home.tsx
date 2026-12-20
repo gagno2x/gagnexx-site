@@ -5,7 +5,10 @@ import { InviteButton, Layout, useServerInvite } from "../components/Layout";
 import { ProfileCard } from "../components/Profile";
 import { QuickDemo } from "../home/QuickDemo";
 import { ModuleMap } from "../home/ModuleMap";
+import { HeroArt } from "../home/HeroArt";
+import { CommandCatalog } from "../home/CommandCatalog";
 import { site } from "../data/site";
+import { Icon } from "../components/Icon";
 
 /** Hero with the bot's profile → quick demos → module catalog → get started. */
 export function Home() {
@@ -16,15 +19,20 @@ export function Home() {
       <section className="hero">
         <div className="wrap hero__in">
           <div className="hero__copy">
-            <h1 className="hero__title">{t.hero.title}</h1>
-            <p className="lead">{t.hero.lead}</p>
+            <h1 className="hero__title">{t.hero.title.split(/(?<=\.) /).map((part) => <span key={part}>{part}</span>)}</h1>
+            <p className="hero__sub">{t.hero.sub}</p>
+            <p className="lead hero__lead">{t.hero.lead}</p>
             <div className="hero__cta">
               <InviteButton size="lg" />
-                <Link className="btn btn--lg" to={to("/demo")}>{t.hero.tryDemo}</Link>
+                <Link className="btn btn--lg btn--demo" to={to("/demo")}><Icon name="play" size={16} /> {t.hero.tryDemo}</Link>
             </div>
           </div>
-          <ProfileCard />
+          <HeroArt><ProfileCard /></HeroArt>
         </div>
+      </section>
+
+      <section className="section" id="catalog" aria-labelledby="catalog-h">
+        <div className="wrap"><CommandCatalog /></div>
       </section>
 
       <section className="section" id="quick" aria-labelledby="quick-h">
