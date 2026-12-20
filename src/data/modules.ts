@@ -13,6 +13,8 @@ export interface BotModule {
   /** Short graph label. */
   short: L10n;
   summary: L10n;
+  /** When a server needs it. */
+  when: L10n;
   /** Who gets value from it: owners/staff or every member. */
   forWhom: "staff" | "members" | "both";
   example: string;
@@ -34,6 +36,7 @@ export const modules: BotModule[] = [
       ru: "Условия по ролям, возрасту аккаунта и стажу на сервере, расписание, реролл и кнопка «Получить приз». Перезапуск бота розыгрыш не сбрасывает.",
       en: "Entry rules by role, account age and time on the server, scheduling, rerolls and a Claim prize button. A bot restart doesn't reset a giveaway.",
     },
+    when: { ru: "Когда разыгрываешь призы за активность, ивенты или буст и хочешь честный выбор победителя.", en: "When you give away prizes for activity, events or boosts and want a fair draw." },
     example: "/giveaway start prize:Nitro winners:1 duration:1d",
   },
   {
@@ -43,16 +46,18 @@ export const modules: BotModule[] = [
       ru: "Панели с темами и формой, приватный канал или ветка, ответственный, приоритет и статусы. Транскрипты видит только стафф.",
       en: "Panels with topics and a form, a private channel or thread, an assignee, priority and statuses. Only staff see transcripts.",
     },
+    when: { ru: "Когда вопросы и жалобы теряются в общем чате и стаффу нужно место для разговора один на один.", en: "When questions and reports get lost in chat and staff need a one-to-one space." },
     example: "/ticket transcript",
   },
   {
     id: "moderation", icon: "shield", entry: true, forWhom: "staff",
     name: { ru: "Модерация", en: "Moderation" }, short: { ru: "Модерация", en: "Moderation" },
     summary: {
-      ru: "Предупреждения, тайм-ауты, баны с номерами дел, приватные заметки, жалобы через ПКМ и апелляции. Права и иерархия ролей проверяются при каждом действии.",
-      en: "Warnings, timeouts and bans with case numbers, private notes, right-click reports and appeals. Permissions and role hierarchy are checked on every action.",
+      ru: "Короткие /ban, /kick, /mute, /warn и полный /mod с номерами дел, заметками, жалобами через ПКМ и апелляциями. Права и иерархия ролей проверяются при каждом действии.",
+      en: "Short /ban, /kick, /mute, /warn plus the full /mod with case numbers, notes, right-click reports and appeals. Permissions and role hierarchy are checked on every action.",
     },
-    example: "/mod timeout @Nika 1h",
+    when: { ru: "Когда серверу нужны понятные наказания с историей, а участникам — способ пожаловаться и обжаловать.", en: "When the server needs clear actions with history, and members need a way to report and appeal." },
+    example: "/mute @Nika",
   },
   {
     id: "voice", icon: "voice", entry: true, demo: "voice", forWhom: "members",
@@ -61,6 +66,7 @@ export const modules: BotModule[] = [
       ru: "Канал «Войти, чтобы создать» даёт каждому свою комнату: имя, лимит, закрытый вход, передача владения. Пустые комнаты удаляются сами.",
       en: "A “Join to create” channel gives everyone their own room: name, limit, lock, ownership transfer. Empty rooms clean themselves up.",
     },
+    when: { ru: "Когда людям нужны свои голосовые комнаты на вечер без ручной возни с каналами.", en: "When people need their own voice rooms for the evening without manual channel work." },
     example: "/voice limit 5",
   },
   {
@@ -70,15 +76,17 @@ export const modules: BotModule[] = [
       ru: "Опыт за сообщения (не чаще раза в минуту) и за голос, если в канале минимум двое. Карточка /rank, таблица лидеров и роли за уровни.",
       en: "XP for messages (at most once a minute) and for voice when at least two people are in. A /rank card, a leaderboard and level roles.",
     },
+    when: { ru: "Когда хочешь отмечать активных участников и выдавать роли за опыт.", en: "When you want to recognise active members and hand out roles for XP." },
     example: "/rank",
   },
   {
     id: "fun", icon: "spark", entry: true, demo: "fun", forWhom: "members",
     name: { ru: "Развлечения", en: "Fun" }, short: { ru: "Развлечения", en: "Fun" },
     summary: {
-      ru: "/hug, /pat, /highfive и ещё девять действий: карточки с GIF, подписи, «Ответить тем же» и счётчик. Реакции, 8ball, монетка, кубик и свои GIF сервера.",
-      en: "/hug, /pat, /highfive and nine more actions: GIF cards, captions, Return the favour and a counter. Reactions, 8ball, coin, dice and the server's own GIFs.",
+      ru: "18 действий вроде /hug, /pat и /bonk: карточки с аниме-GIF, подписи, «Ответить тем же» и счётчик. 21 эмоция в /react, шар 8 с 39 ответами, монетка, кубик и свои GIF сервера.",
+      en: "18 actions such as /hug, /pat and /bonk: anime GIF cards, captions, Return the favour and a counter. 21 emotions in /react, an 8-ball with 39 answers, coin, dice and the server's own GIFs.",
     },
+    when: { ru: "Когда чату нужно живое общение: обнимашки, реакции и мини-игры.", en: "When chat needs some life: hugs, reactions and mini games." },
     example: "/hug @Nika",
   },
   {
@@ -88,6 +96,7 @@ export const modules: BotModule[] = [
       ru: "Мастер /gx setup в три шага с профилями «Игровой сервер», «Сообщество» и «Команда». Сначала показывает изменения, потом применяет. /gx check объясняет, что сломано и как починить.",
       en: "A three-step /gx setup wizard with Gaming server, Community and Team profiles. It shows the changes before applying them. /gx check explains what's broken and how to fix it.",
     },
+    when: { ru: "В первый день: бот сам создаст нужное и подскажет, что сломано.", en: "On day one: the bot creates what's needed and tells you what's broken." },
     example: "/gx setup",
   },
   {
@@ -97,6 +106,7 @@ export const modules: BotModule[] = [
       ru: "/help показывает только команды, доступные вам, с примерами. /about, /ping и компактное меню /gx menu.",
       en: "/help lists only the commands you can use, with examples. /about, /ping and the compact /gx menu.",
     },
+    when: { ru: "Всегда: справка показывает только то, что доступно конкретному человеку.", en: "Always: help shows only what that person can use." },
     example: "/help",
   },
   {
@@ -106,6 +116,7 @@ export const modules: BotModule[] = [
       ru: "Панели самовыдачи ролей (несколько, одна из списка, временные), автороль, правила с кнопкой, приветствие и прощание карточкой. Роли с правами админа выдать через панель нельзя.",
       en: "Self-role panels (multiple, pick one, temporary), autorole, rules with a button, welcome and goodbye cards. Roles with admin permissions can't be handed out through a panel.",
     },
+    when: { ru: "Когда новичкам нужны правила, приветствие и роли без помощи модератора.", en: "When newcomers need rules, a welcome and roles without a moderator's help." },
     example: "/roles add",
   },
   {
@@ -115,6 +126,7 @@ export const modules: BotModule[] = [
       ru: "/automod ставит готовые правила встроенного AutoMod Discord: спам, массовые упоминания, инвайты, мат. /lockdown закрывает сервер при рейде и точно восстанавливает права после.",
       en: "/automod sets up Discord's built-in AutoMod rules: spam, mass mentions, invites, profanity. /lockdown closes the server during a raid and restores permissions exactly afterwards.",
     },
+    when: { ru: "Когда сервер растёт и нужен фильтр спама и быстрый ответ на рейд.", en: "When the server grows and needs spam filtering and a quick answer to raids." },
     example: "/lockdown",
   },
   {
@@ -124,6 +136,7 @@ export const modules: BotModule[] = [
       ru: "/suggest публикует идею с голосованием 👍/👎 и веткой обсуждения. Стафф меняет статус, автор получает уведомление.",
       en: "/suggest posts an idea with 👍/👎 voting and a discussion thread. Staff change its status and the author is notified.",
     },
+    when: { ru: "Когда идеи участников хочется собирать в одном месте и честно голосовать.", en: "When you want members' ideas in one place with honest voting." },
     example: "/suggest",
   },
   {
@@ -133,6 +146,7 @@ export const modules: BotModule[] = [
       ru: "/confess отправляет текст и картинку анонимно или от своего имени в отдельный канал. Ответы в ветках, кулдаун 15 минут, премодерация по желанию. Просмотр автора модератором пишется в журнал.",
       en: "/confess posts text and an image anonymously or as yourself to a dedicated channel. Replies in threads, a 15-minute cooldown, optional review. A moderator revealing the author is always logged.",
     },
+    when: { ru: "Когда сообществу хочется писать анонимно, а модераторам — держать это под контролем.", en: "When the community wants to post anonymously and moderators need to keep it in check." },
     example: "/confess text:Спасибо за вчерашнюю игру!",
   },
   {
@@ -142,6 +156,7 @@ export const modules: BotModule[] = [
       ru: "Форма, предпросмотр и публикация с цветом, картинкой и пингом. ЛС приходят только тем, кто подписался кнопкой.",
       en: "A form, a preview and publishing with colour, image and ping. DMs go only to people who subscribed with a button.",
     },
+    when: { ru: "Когда важные новости должны дойти до всех, а ЛС — только до подписчиков.", en: "When news must reach everyone and DMs only reach subscribers." },
     example: "/announce create",
   },
   {
@@ -151,6 +166,7 @@ export const modules: BotModule[] = [
       ru: "Напоминания /remind, сведения об участнике и сервере, аватар.",
       en: "Reminders with /remind, member and server info, avatars.",
     },
+    when: { ru: "Каждый день: напоминания и быстрые сведения о людях и сервере.", en: "Every day: reminders and quick info about people and the server." },
     example: "/remind me",
   },
   {
@@ -160,6 +176,7 @@ export const modules: BotModule[] = [
       ru: "/gx profile: уровень, интересы, розыгрыши и активность, профиль можно скрыть. /gx brief: сводка для стаффа за день или неделю со ссылками.",
       en: "/gx profile: level, interests, giveaways and activity, and it can be hidden. /gx brief: a daily or weekly staff digest with links.",
     },
+    when: { ru: "Когда участникам интересен свой профиль, а стаффу — сводка за неделю.", en: "When members want a profile and staff want a weekly digest." },
     example: "/gx profile",
   },
 ];

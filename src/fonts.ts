@@ -1,14 +1,16 @@
-// Bricolage Grotesque has no Cyrillic, so Cyrillic headings fall back glyph by glyph to Onest,
-// a grotesque with a similar build. Inter and IBM Plex Mono cover both scripts.
-import "@fontsource/bricolage-grotesque/latin-600.css";
-import "@fontsource/bricolage-grotesque/latin-800.css";
-import "@fontsource/onest/cyrillic-600.css";
-import "@fontsource/onest/cyrillic-800.css";
-import "@fontsource/inter/latin-400.css";
-import "@fontsource/inter/cyrillic-400.css";
-import "@fontsource/inter/latin-600.css";
-import "@fontsource/inter/cyrillic-600.css";
-import "@fontsource/ibm-plex-mono/latin-500.css";
-import "@fontsource/ibm-plex-mono/cyrillic-500.css";
-import "@fontsource/onest/latin-600.css";
-import "@fontsource/onest/latin-800.css";
+// Manrope for headings, Golos Text for text, navigation and forms, JetBrains Mono for commands only.
+// Every face ships its Latin and Cyrillic subsets; the browser loads only what a page uses.
+import "@fontsource/manrope/latin-700.css";
+import "@fontsource/manrope/cyrillic-700.css";
+import "@fontsource/manrope/latin-800.css";
+import "@fontsource/manrope/cyrillic-800.css";
+import "@fontsource/golos-text/latin-400.css";
+import "@fontsource/golos-text/cyrillic-400.css";
+import "@fontsource/golos-text/latin-500.css";
+import "@fontsource/golos-text/cyrillic-500.css";
+import "@fontsource/golos-text/latin-600.css";
+import "@fontsource/golos-text/cyrillic-600.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/cyrillic-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/jetbrains-mono/cyrillic-500.css";

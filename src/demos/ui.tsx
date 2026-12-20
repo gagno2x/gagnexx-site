@@ -1,21 +1,17 @@
 import type { ReactNode } from "react";
-import { Mark } from "../components/Icon";
+import { DzeMark } from "../components/Brand";
 import { useLang } from "../i18n/useLang";
 
 export const PEOPLE = ["Nika", "Luka", "Mariam", "Sandro", "Ana", "Giorgi"] as const;
 export const STAFF = ["Mariam", "Sandro"] as const;
-const HUES = ["#5E8BFF", "#E58A3A", "#3FB08A", "#C46BD6", "#D4575F", "#8D9A3F"];
+const HUES = ["#4F7BE8", "#C9772E", "#2E9A73", "#A957C0", "#C4434E", "#7A8A2E"];
 
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const i = Math.max(0, PEOPLE.indexOf(name as (typeof PEOPLE)[number]));
-  return (
-    <span className="avatar" style={{ width: size, height: size, background: HUES[i % HUES.length] }} aria-hidden="true">
-      {name.slice(0, 1)}
-    </span>
-  );
+  return <span className="avatar" style={{ width: size, height: size, background: HUES[i % HUES.length] }} aria-hidden="true">{name.slice(0, 1)}</span>;
 }
 
-export function Channel({ name, children, live }: { name: string; children: ReactNode; live?: boolean }) {
+export function Channel({ name, children, live = true }: { name: string; children: ReactNode; live?: boolean }) {
   const { t } = useLang();
   return (
     <section className="dc" aria-label={`${t.demo.channel} ${name}`}>
@@ -29,9 +25,9 @@ export function BotMessage({ children, time = "12:04" }: { children: ReactNode; 
   const { t } = useLang();
   return (
     <article className="msg">
-      <span className="avatar avatar--bot" aria-hidden="true"><Mark size={22} /></span>
+      <span className="avatar avatar--bot" aria-hidden="true"><DzeMark size={26} /></span>
       <div className="msg__main">
-        <p className="msg__meta"><strong>GAGNEXX</strong><span className="msg__tag">{t.demo.bot}</span><time>{time}</time></p>
+        <p className="msg__meta"><strong>Gagnidze</strong><span className="tag-bot tag-bot--sm">{t.demo.bot}</span><time>{time}</time></p>
         {children}
       </div>
     </article>
@@ -50,7 +46,7 @@ export function UserMessage({ name, children, time = "12:03" }: { name: string; 
   );
 }
 
-/** Slash command echo above a bot reply, like Discord shows "used /command". */
+/** Slash command echo above a bot reply, like Discord's "used /command". */
 export function Invoked({ who, cmd }: { who: string; cmd: string }) {
   return <p className="msg__invoked"><span className="msg__invoked-who">{who}</span> <code>{cmd}</code></p>;
 }
@@ -66,41 +62,50 @@ export function GxCard({ tone = "accent", title, children, foot }: { tone?: "acc
 }
 
 export function Fields({ items }: { items: [ReactNode, ReactNode][] }) {
-  return (
-    <dl className="gxfields">
-      {items.map(([k, v], i) => (
-        <div key={i}><dt>{k}</dt><dd>{v}</dd></div>
-      ))}
-    </dl>
-  );
+  return <dl className="gxfields">{items.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 export function DcButtons({ children }: { children: ReactNode }) {
   return <div className="dcbtns">{children}</div>;
 }
 
+/** Progress of a scenario. Real sequence, so numbered. */
 export function Steps({ items, current }: { items: string[]; current: number }) {
+  const { lang } = useLang();
   return (
-    <ol className="steps">
+    <ol className="steps" aria-label={lang === "ru" ? `Шаг ${Math.min(current + 1, items.length)} из ${items.length}` : `Step ${Math.min(current + 1, items.length)} of ${items.length}`}>
       {items.map((s, i) => (
         <li key={i} className={i < current ? "is-done" : i === current ? "is-now" : ""} aria-current={i === current ? "step" : undefined}>
-          <span className="steps__n" aria-hidden="true">{i + 1}</span>{s}
+          <span className="steps__n" aria-hidden="true">{i < current ? "✓" : i + 1}</span><span>{s}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-export function Select({ label, value, options, onChange, disabled }: { label: string; value: number; options: string[]; onChange: (i: number) => void; disabled?: boolean }) {
+export function Select({ label, value, options, onChange, disabled, id }: { label: string; value: number; options: string[]; onChange: (i: number) => void; disabled?: boolean; id: string }) {
   return (
-    <label className="field">
-      <span>{label}</span>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
       <span className="select-wrap">
-        <select className="select" value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
+        <select id={id} className="select" value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
           {options.map((o, i) => <option key={o} value={i}>{o}</option>)}
         </select>
       </span>
-    </label>
+    </div>
+  );
+}
+
+/** Controls first, the bot's answer right under them. */
+export function Scenario({ controls, children, steps, current }: { controls?: ReactNode; children: ReactNode; steps: string[]; current: number }) {
+  return (
+    <div className="scenario">
+      <div className="scenario__controls">
+        <Steps items={steps} current={current} />
+        {controls}
+      </div>
+      <div className="scenario__result">{children}</div>
+    </div>
   );
 }
 

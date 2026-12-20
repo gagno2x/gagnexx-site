@@ -1,79 +1,57 @@
 import { Link } from "react-router";
-import { commands } from "../data/commands";
-import { modules } from "../data/modules";
 import { useLang } from "../i18n/useLang";
-import { InviteButton, Layout } from "../components/Layout";
+import { InviteButton, Layout, useServerInvite } from "../components/Layout";
 import { Icon } from "../components/Icon";
-import { GraphHero } from "../graph/GraphHero";
-import { DemoShell } from "../demos/DemoShell";
+import { ProfileCard } from "../components/Profile";
+import { QuickDemo } from "../home/QuickDemo";
+import { Catalog } from "../home/Catalog";
+import { site } from "../data/site";
 
+/** Hero with the bot's profile → quick demos → module catalog → get started. */
 export function Home() {
-  const { t, lang, to } = useLang();
-  const h = t.home;
+  const { t, to } = useLang();
+  const invite = useServerInvite();
   return (
     <Layout page="home">
       <section className="hero">
         <div className="wrap hero__in">
           <div className="hero__copy">
-            <h1 className="hero__h1">
-              <span className="hero__word">GAGNEXX</span>
-              <span className="hero__title">{t.hero.title}</span>
-            </h1>
+            <h1 className="hero__title">{t.hero.title}</h1>
             <p className="lead">{t.hero.lead}</p>
             <div className="hero__cta">
               <InviteButton size="lg" />
-              <Link className="btn btn--lg" to={to("/demo")}>{t.hero.tryDemo}</Link>
+              <Link className="btn btn--lg" to={to("/demo")}><Icon name="play" size={18} /> {t.hero.tryDemo}</Link>
             </div>
-            <p className="small muted hero__free">{t.hero.free}</p>
           </div>
-          <GraphHero />
+          <ProfileCard />
         </div>
       </section>
 
-      <section className="section" id="demo">
+      <section className="section" id="quick" aria-labelledby="quick-h">
         <div className="wrap">
           <div className="section-head">
-            <h2>{h.demoTitle}</h2>
-            <p className="lead">{h.demoLead}</p>
+            <h2 id="quick-h">{t.quick.title}</h2>
+            <p className="lead">{t.quick.lead}</p>
           </div>
-          <DemoShell idPrefix="home-demo" />
+          <QuickDemo />
         </div>
       </section>
 
-      <section className="section" id="modules">
+      <section className="section" id="modules" aria-labelledby="modules-h">
         <div className="wrap">
           <div className="section-head">
-            <h2>{h.catalogTitle}</h2>
-            <p className="lead">{h.catalogLead}</p>
+            <h2 id="modules-h">{t.catalog.title}</h2>
+            <p className="lead">{t.catalog.lead}</p>
           </div>
-          <ul className="modgrid">
-            {modules.map((m) => {
-              const n = commands.filter((c) => c.module === m.id).length;
-              return (
-                <li key={m.id} className={`mod ${m.entry ? "mod--entry" : ""}`} id={`module-${m.id}`}>
-                  <div className="mod__head">
-                    <span className="mod__icon"><Icon name={m.icon} size={22} /></span>
-                    <h3>{m.name[lang]}</h3>
-                  </div>
-                  <p className="mod__text">{m.summary[lang]}</p>
-                  <p className="small muted">{t.forWhom[m.forWhom]}</p>
-                  <div className="mod__actions">
-                    <Link className="btn btn--sm" to={`${to("/commands")}?module=${m.id}`}>{h.commandsOf(n)}</Link>
-                    {m.demo && <Link className="btn btn--sm btn--ghost" to={`${to("/demo")}?scenario=${m.demo}`}>{t.graph.openDemo}</Link>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="modgrid__more"><Link className="btn" to={to("/commands")}>{h.allCommands}</Link></p>
+          <Catalog />
         </div>
       </section>
 
-      <section className="section" id="start">
+      <section className="section" id="start" aria-labelledby="start-h">
         <div className="wrap">
-          <div className="section-head"><h2>{h.launchTitle}</h2></div>
+          <div className="section-head"><h2 id="start-h">{t.connect.title}</h2></div>
           <ol className="launch">
-            {h.launch.map((s, i) => (
+            {t.connect.steps.map((s, i) => (
               <li key={s.t}>
                 <span className="launch__n" aria-hidden="true">{i + 1}</span>
                 <h3>{i === 0 ? s.t : <code className="launch__cmd">{s.t}</code>}</h3>
@@ -81,19 +59,12 @@ export function Home() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section className="section cta">
-        <div className="wrap cta__in">
-          <div>
-            <h2>{h.ctaTitle}</h2>
-            <p className="lead">{h.ctaLead}</p>
-          </div>
-          <div className="cta__btns">
+          <div className="connect__cta">
             <InviteButton size="lg" />
-            <Link className="btn btn--lg btn--ghost" to={to("/docs")}>{h.readDocs}</Link>
+            {invite && <a className="btn btn--lg" href={invite} target="_blank" rel="noopener noreferrer"><Icon name="server" size={18} /> {t.profile.joinServer(site.serverName)}</a>}
+            <Link className="btn btn--lg btn--quiet" to={to("/docs")}>{t.connect.docs}</Link>
           </div>
+          <p className="small muted">{t.connect.free}</p>
         </div>
       </section>
     </Layout>

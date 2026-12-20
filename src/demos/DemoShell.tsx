@@ -1,66 +1,88 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router";
-import type { DemoId } from "../data/modules";
 import { useLang } from "../i18n/useLang";
 import { Icon } from "../components/Icon";
 import { GiveawayDemo } from "./Giveaway";
 import { TicketsDemo } from "./Tickets";
 import { VoiceDemo } from "./Voice";
 import { LevelsDemo } from "./Levels";
-import { FunDemo } from "./Fun";
+import { FunActionsDemo, FunGamesDemo, FunGifsDemo } from "./Fun";
 import { SetupDemo } from "./Setup";
 
-const ORDER: DemoId[] = ["giveaway", "tickets", "voice", "levels", "fun", "setup"];
-const VIEWS: Record<DemoId, () => React.JSX.Element> = { giveaway: GiveawayDemo, tickets: TicketsDemo, voice: VoiceDemo, levels: LevelsDemo, fun: FunDemo, setup: SetupDemo };
-const isDemo = (v: string | null): v is DemoId => !!v && (ORDER as string[]).includes(v);
+export type ScenarioId = "giveaway" | "tickets" | "fun-actions" | "fun-games" | "fun-gifs" | "voice" | "levels" | "setup";
+export const SCENARIOS: ScenarioId[] = ["giveaway", "tickets", "fun-actions", "fun-games", "fun-gifs", "voice", "levels", "setup"];
+const VIEWS: Record<ScenarioId, () => React.JSX.Element> = {
+  giveaway: () => <GiveawayDemo />, tickets: () => <TicketsDemo />, "fun-actions": () => <FunActionsDemo />, "fun-games": FunGamesDemo,
+  "fun-gifs": FunGifsDemo, voice: VoiceDemo, levels: LevelsDemo, setup: SetupDemo,
+};
+/** Old links (?scenario=fun) keep working. */
+export function toScenario(v: string | null): ScenarioId {
+  if (v === "fun") return "fun-actions";
+  return v && (SCENARIOS as string[]).includes(v) ? (v as ScenarioId) : "giveaway";
+}
 
-export function DemoShell({ syncUrl = false, idPrefix = "demo" }: { syncUrl?: boolean; idPrefix?: string }) {
+/**
+ * Full demo. Wide screens: wrapping tabs. Narrow screens: a select. Reset lives inside the scenario header,
+ * so it never squeezes the tabs.
+ */
+export function DemoShell() {
   const { t } = useLang();
   const [params, setParams] = useSearchParams();
-  const fromUrl = params.get("scenario");
-  const [local, setLocal] = useState<DemoId>(isDemo(fromUrl) ? fromUrl : "giveaway");
-  const current: DemoId = syncUrl && isDemo(fromUrl) ? fromUrl : local;
+  const current = toScenario(params.get("scenario"));
   const [run, setRun] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const [focusHead, setFocusHead] = useState(false);
 
-  const choose = (id: DemoId, focus = false) => {
-    setLocal(id);
-    if (syncUrl) setParams((p) => { const n = new URLSearchParams(p); n.set("scenario", id); return n; }, { replace: true, preventScrollReset: true });
-    if (focus) tabs.current[ORDER.indexOf(id)]?.focus();
+  const choose = (id: ScenarioId, focusTab = false) => {
+    setParams((p) => { const n = new URLSearchParams(p); n.set("scenario", id); return n; }, { replace: true, preventScrollReset: true });
+    if (focusTab) tabs.current[SCENARIOS.indexOf(id)]?.focus();
   };
+  useEffect(() => { if (focusHead) { headRef.current?.focus(); setFocusHead(false); } }, [focusHead, current]);
 
   const onKey = (e: KeyboardEvent) => {
-    const i = ORDER.indexOf(current);
+    const i = SCENARIOS.indexOf(current);
     let n = -1;
-    if (e.key === "ArrowRight") n = (i + 1) % ORDER.length;
-    else if (e.key === "ArrowLeft") n = (i - 1 + ORDER.length) % ORDER.length;
+    if (e.key === "ArrowRight") n = (i + 1) % SCENARIOS.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + SCENARIOS.length) % SCENARIOS.length;
     else if (e.key === "Home") n = 0;
-    else if (e.key === "End") n = ORDER.length - 1;
+    else if (e.key === "End") n = SCENARIOS.length - 1;
     if (n < 0) return;
     e.preventDefault();
-    choose(ORDER[n]!, true);
+    choose(SCENARIOS[n]!, true);
   };
 
   const View = VIEWS[current];
-  const label = (id: DemoId) => t.demo[id].tab;
+  const name = (id: ScenarioId) => (id.startsWith("fun-") ? `${t.demo.groupFun}: ${t.demo.names[id]}` : t.demo.names[id]);
 
   return (
-    <div className="demo panel">
-      <div className="demo__bar">
-        <span className="demo__badge" role="note"><span className="lamp lamp--on" aria-hidden="true" />{t.demo.badge}</span>
-        <div className="demo__tabs" role="tablist" aria-label={t.demo.scenarios} onKeyDown={onKey}>
-          {ORDER.map((id, i) => (
-            <button key={id} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`${idPrefix}-tab-${id}`} aria-controls={`${idPrefix}-panel`}
-              aria-selected={current === id} tabIndex={current === id ? 0 : -1} className="demo__tab" onClick={() => choose(id)}>
-              {label(id)}
+    <div className="demo">
+      <div className="demo__pick">
+        <div className="field demo__select">
+          <label htmlFor="demo-select">{t.demo.choose}</label>
+          <span className="select-wrap">
+            <select id="demo-select" className="select" value={current} onChange={(e) => { choose(e.target.value as ScenarioId); setFocusHead(false); }}>
+              {SCENARIOS.map((id) => <option key={id} value={id}>{name(id)}</option>)}
+            </select>
+          </span>
+        </div>
+        <div className="demo__tabs" role="tablist" aria-label={t.demo.choose} onKeyDown={onKey}>
+          {SCENARIOS.map((id, i) => (
+            <button key={id} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`demo-tab-${id}`} aria-controls="demo-panel"
+              aria-selected={current === id} aria-label={name(id)} tabIndex={current === id ? 0 : -1} className="demo__tab" onClick={() => choose(id)}>
+              {id.startsWith("fun-") && <span className="demo__group">{t.demo.groupFun}</span>}{t.demo.names[id]}
             </button>
           ))}
         </div>
-        <button type="button" className="btn btn--sm" onClick={() => setRun((r) => r + 1)}><Icon name="reset" size={16} /> {t.demo.reset}</button>
       </div>
-      <div className="demo__panel" role="tabpanel" id={`${idPrefix}-panel`} aria-labelledby={`${idPrefix}-tab-${current}`}>
+      <section className="demo__panel panel" role="tabpanel" id="demo-panel" aria-labelledby={`demo-tab-${current}`}>
+        <header className="demo__head">
+          <span className="badge-demo"><span className="dot" aria-hidden="true" />{t.common.demoBadge}</span>
+          <h2 ref={headRef} tabIndex={-1} className="demo__title">{name(current)}</h2>
+          <button type="button" className="btn btn--sm demo__reset" onClick={() => setRun((r) => r + 1)}><Icon name="reset" size={16} /> {t.demo.reset}</button>
+        </header>
         <View key={`${current}-${run}`} />
-      </div>
+      </section>
     </div>
   );
 }

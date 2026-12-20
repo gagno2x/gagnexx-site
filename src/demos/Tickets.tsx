@@ -1,87 +1,91 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLang } from "../i18n/useLang";
-import { BotMessage, Channel, DcButtons, Fields, GxCard, STAFF, Select, Steps, UserMessage } from "./ui";
 import { Icon } from "../components/Icon";
+import { BotMessage, Channel, DcButtons, Fields, GxCard, STAFF, Scenario, UserMessage } from "./ui";
 
 type Status = "open" | "progress" | "closed";
 
-export function TicketsDemo() {
+/** topic → form → assignee → closed. The form opens inline, like Discord's modal over the panel. */
+export function TicketsDemo({ compact = false }: { compact?: boolean }) {
   const { t } = useLang();
   const k = t.demo.tickets;
-  const [topic, setTopic] = useState(0);
-  const [opened, setOpened] = useState(false);
-  const [assignee, setAssignee] = useState(0);
-  const [assigned, setAssigned] = useState<string | null>(null);
+  const [topic, setTopic] = useState<number | null>(null);
+  const [text, setText] = useState(k.formDefault);
+  const [error, setError] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [assignee, setAssignee] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("open");
   const [rating, setRating] = useState<number | null>(null);
-  const step = !opened ? 0 : status === "open" ? 1 : status === "progress" ? 2 : 3;
-  const tone = status === "closed" ? "muted" : status === "progress" ? "warn" : "ok";
+  const id = useId();
+  const area = useRef<HTMLTextAreaElement>(null);
+  const step = topic === null ? 0 : !sent ? 1 : status === "open" ? 2 : status === "progress" ? 2 : 4;
 
-  return (
-    <div className="scenario">
-      <div className="scenario__side">
-        <Steps items={[k.step1, k.step2, k.step3]} current={step} />
-        <div className="ctl-stack">
-          <Select label={k.topic} value={topic} options={k.topics} onChange={setTopic} disabled={opened} />
-          {!opened && <button type="button" className="btn btn--primary" onClick={() => setOpened(true)}>{k.open}</button>}
-          {opened && status !== "closed" && (
-            <>
-              <Select label={k.assignTo} value={assignee} options={[...STAFF]} onChange={setAssignee} />
-              <button type="button" className="btn" onClick={() => { setAssigned(STAFF[assignee]!); setStatus("progress"); }}>{k.assign}</button>
-              <button type="button" className="btn btn--danger" onClick={() => setStatus("closed")}>{k.close}</button>
-            </>
-          )}
-          {status === "closed" && <button type="button" className="btn" onClick={() => { setStatus(assigned ? "progress" : "open"); setRating(null); }}>{k.reopen}</button>}
-        </div>
-      </div>
+  const submit = () => {
+    if (text.trim().length < 5) { setError(true); area.current?.focus(); return; }
+    setError(false); setSent(text.trim());
+  };
 
-      <Channel name={opened ? `ticket-0042` : "support"} live>
-        {!opened ? (
-          <BotMessage>
-            <GxCard title={<><Icon name="ticket" size={18} /> {k.panelTitle}</>}>
-              <p>{k.panelText}</p>
-            </GxCard>
-            <DcButtons>
-              {k.topics.map((tp, i) => (
-                <button key={tp} type="button" className={`dcbtn ${i === topic ? "dcbtn--primary" : ""}`} onClick={() => { setTopic(i); setOpened(true); }}>{tp}</button>
-              ))}
-            </DcButtons>
-          </BotMessage>
-        ) : (
+  const panel = (
+    <BotMessage>
+      <GxCard title={<><Icon name="ticket" size={18} /> {k.panelTitle}</>}><p>{k.panelText}</p></GxCard>
+      <DcButtons>
+        {k.topics.map((tp, i) => (
+          <button key={tp} type="button" className={`dcbtn ${topic === i ? "dcbtn--primary" : ""}`} aria-pressed={topic === i} onClick={() => setTopic(i)}>{tp}</button>
+        ))}
+      </DcButtons>
+      {topic !== null && !sent && (
+        <form className="dc-modal" aria-labelledby={`${id}-f`} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <p id={`${id}-f`} className="dc-modal__title">{k.formTitle}: {k.topics[topic]}</p>
+          <label htmlFor={`${id}-t`}>{k.formLabel}</label>
+          <textarea ref={area} id={`${id}-t`} className="input textarea" rows={compact ? 2 : 3} value={text} aria-invalid={error} aria-describedby={`${id}-h`} onChange={(e) => setText(e.target.value)} />
+          <p id={`${id}-h`} className={`hint ${error ? "hint--err" : ""}`}>{error ? k.formError : k.formHint}</p>
+          <div className="dcbtns">
+            <button type="button" className="dcbtn" onClick={() => setTopic(null)}>{k.cancel}</button>
+            <button type="submit" className="dcbtn dcbtn--primary">{k.send}</button>
+          </div>
+        </form>
+      )}
+    </BotMessage>
+  );
+
+  const ticket = sent && topic !== null && (
+    <>
+      <BotMessage>
+        <GxCard tone={status === "closed" ? "muted" : status === "progress" ? "warn" : "ok"} title={<><Icon name="ticket" size={18} /> #0042 {k.topics[topic]}</>}>
+          <Fields items={[
+            [k.status, <span key="s" className={`status status--${status}`}>{k.statuses[status]}</span>],
+            [k.author, t.demo.you],
+            [k.assignTo, assignee ?? k.nobody],
+          ]} />
+          <blockquote className="quote">{sent}</blockquote>
+        </GxCard>
+        {status !== "closed" && (
+          <DcButtons>
+            {!assignee && STAFF.map((s) => (
+              <button key={s} type="button" className="dcbtn" onClick={() => { setAssignee(s); setStatus("progress"); }}>{k.assign}: {s}</button>
+            ))}
+            {assignee && <button type="button" className="dcbtn dcbtn--danger" onClick={() => setStatus("closed")}>{k.close}</button>}
+          </DcButtons>
+        )}
+        {status === "closed" && (
           <>
-            <BotMessage>
-              <GxCard tone={tone} title={<><Icon name="ticket" size={18} /> #0042 {k.topics[topic]}</>}>
-                <Fields items={[
-                  [k.status, <span key="s" className={`status status--${status}`}>{k.statuses[status]}</span>],
-                  [k.author, t.demo.you],
-                  [k.assignTo, assigned ?? k.nobody],
-                  [k.priority, k.priorityNormal],
-                ]} />
-                <p>{k.firstMsg}</p>
-              </GxCard>
-              {status !== "closed" && (
-                <DcButtons>
-                  <button type="button" className="dcbtn" onClick={() => { setAssigned(STAFF[assignee]!); setStatus("progress"); }} disabled={!!assigned}>{k.assign}</button>
-                  <button type="button" className="dcbtn dcbtn--danger" onClick={() => setStatus("closed")}>{k.close}</button>
-                </DcButtons>
-              )}
-            </BotMessage>
-            {assigned && status !== "closed" && <UserMessage name={assigned} time="12:06">👋</UserMessage>}
-            {status === "closed" && (
-              <BotMessage time="12:09">
-                <GxCard tone="muted" title={k.statuses.closed}><p>{k.closedNote}</p></GxCard>
-                <p className="small muted">{k.rate}</p>
-                <DcButtons>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" className={`dcbtn ${rating === n ? "dcbtn--on" : ""}`} aria-pressed={rating === n} onClick={() => setRating(n)}>{"★".repeat(n)}</button>
-                  ))}
-                </DcButtons>
-                {rating && <p className="small" role="status">{k.rated(rating)}</p>}
-              </BotMessage>
-            )}
+            <p className="muted small">{k.closedNote}</p>
+            <p className="small">{k.rate}</p>
+            <DcButtons>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" className={`dcbtn dcbtn--star ${rating === n ? "dcbtn--done" : ""}`} aria-pressed={rating === n} aria-label={`${n}/5`} onClick={() => setRating(n)}>{"★".repeat(n)}</button>
+              ))}
+              <button type="button" className="dcbtn" onClick={() => { setStatus("progress"); setRating(null); }}>{k.reopen}</button>
+            </DcButtons>
+            {rating && <p className="small ok-text" role="status">{k.rated(rating)}</p>}
           </>
         )}
-      </Channel>
-    </div>
+      </BotMessage>
+      {assignee && status !== "closed" && <UserMessage name={assignee} time="12:06">{k.assigned(assignee)} 👋</UserMessage>}
+    </>
   );
+
+  const body = <Channel name={sent ? "ticket-0042" : "support"}>{sent ? ticket : panel}</Channel>;
+  if (compact) return body;
+  return <Scenario steps={k.steps} current={step}>{body}</Scenario>;
 }

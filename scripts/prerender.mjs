@@ -18,9 +18,9 @@ function page(url, page, lang) {
   const m = ssr.pageMeta(page, lang);
   let html = template
     .replace('<html lang="ru">', `<html lang="${lang}">`)
-    .replace("<title>GAGNEXX</title>", `<title>${esc(m.title)}</title>`)
+    .replace("<title>Gagnidze</title>", `<title>${esc(m.title)}</title>`)
     .replace('<meta name="description" content="" />', `<meta name="description" content="${esc(m.desc)}" />`)
-    .replace('<meta property="og:title" content="GAGNEXX" />', `<meta property="og:title" content="${esc(m.title)}" />`)
+    .replace('<meta property="og:title" content="Gagnidze" />', `<meta property="og:title" content="${esc(m.title)}" />`)
     .replace('<meta property="og:description" content="" />', `<meta property="og:description" content="${esc(m.desc)}" />`)
     .replace('<meta property="og:locale" content="ru_RU" />', `<meta property="og:locale" content="${lang === "ru" ? "ru_RU" : "en_US"}" />`)
     .replace("<!--app-->", ssr.render(url));

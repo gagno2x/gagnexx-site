@@ -2,8 +2,9 @@ import type { L10n } from "../i18n/types";
 import type { ModuleId } from "./modules";
 
 /**
- * Command catalog for the site, taken from the GAGNEXX v0.5.0 registry and module help.
+ * Command catalog, taken from the bot's registry and module help (v0.6.0, 54 registered commands).
  * Names stay original in both languages. `perm` is filled only where the bot's code confirms the check.
+ * `audience` says who the command is for (members, staff, owners) and drives the role filter.
  *
  * To refresh it after the bot changes, run in the bot repo (after `npm run build`):
  *   node ../gagnexx-site/scripts/extract-commands.mjs > ../gagnexx-site/src/data/commands.generated.json
@@ -21,7 +22,10 @@ export interface Command {
   perm?: L10n;
   /** Extra search words in each language. */
   keys?: { ru?: string; en?: string };
+  audience: Audience;
 }
+
+export type Audience = "member" | "staff" | "owner";
 
 const P = {
   manageServer: { ru: "Нужно право «Управление сервером»", en: "Requires Manage Server" },
@@ -30,8 +34,10 @@ const P = {
   mod: { ru: "Модераторы; бот проверяет права и иерархию ролей", en: "Moderators; the bot checks permissions and role hierarchy" },
 } satisfies Record<string, L10n>;
 
+const OWNER = new Set(["gx-setup", "gx-settings", "gx-logs", "gx-staff", "gx-modules", "automod", "confession-setup", "voice-setup", "roles-add", "levels", "fun-gif", "fun-sticker"]);
+const STAFF = new Set(["gx-brief", "mod", "mod-purge", "case", "ticket-transcript", "lockdown", "suggestion", "confession-mod", "announce-create", "announce-panel", "announce-stats", "ban", "kick", "mute", "unmute", "warn"]);
 const c = (id: string, name: string, module: ModuleId, ru: string, en: string, extra: Partial<Command> = {}): Command =>
-  ({ id, name, module, kind: "slash", desc: { ru, en }, ...extra });
+  ({ id, name, module, kind: "slash", desc: { ru, en }, audience: OWNER.has(id) ? "owner" : STAFF.has(id) ? "staff" : "member", ...extra });
 
 const actions: [string, string, string, string][] = [
   ["hug", "Обнять", "Hug", "обнимашки объятия"],
@@ -46,6 +52,12 @@ const actions: [string, string, string, string][] = [
   ["feed", "Угостить", "Feed", "еда угощение"],
   ["wave", "Помахать", "Wave", "привет"],
   ["slap", "Шлёпнуть", "Slap", "шлепок"],
+  ["bite", "Куснуть", "Bite", "укусить"],
+  ["nom", "Перекусить вместе", "Nom", "перекус еда"],
+  ["punch", "Стукнуть подушкой", "Pillow punch", "подушка удар"],
+  ["yeet", "Выкинуть в космос", "Yeet", "космос"],
+  ["bonk", "Бонк", "Bonk", "бонк"],
+  ["handshake", "Пожать руку", "Handshake", "рукопожатие"],
 ];
 
 export const commands: Command[] = [
@@ -78,11 +90,16 @@ export const commands: Command[] = [
   c("giveaway-info", "/giveaway info", "giveaways", "Подробности и история розыгрыша", "Giveaway details and history", { example: "/giveaway info" }),
 
   // Moderation
-  c("mod", "/mod warn · timeout · untimeout · kick · ban · unban", "moderation", "Действия модерации с номером дела. Бан бывает временным", "Moderation actions with a case number. Bans can be temporary", { example: "/mod timeout @Nika 1h", perm: P.mod, keys: { ru: "бан кик мут тайм-аут предупреждение варн", en: "ban kick mute timeout warn" } }),
+  c("ban", "/ban", "moderation", "Бан с карточкой в чате: фраза, причина и GIF. silent:true — без карточки", "Ban with a card in chat: a line, the reason and a GIF. silent:true skips the card", { example: "/ban @Nika", perm: P.mod, keys: { ru: "бан забанить", en: "ban" } }),
+  c("kick", "/kick", "moderation", "Выгнать с сервера, с карточкой в чате", "Kick from the server, with a card in chat", { example: "/kick @Nika", perm: P.mod, keys: { ru: "кик выгнать", en: "kick" } }),
+  c("mute", "/mute", "moderation", "Тайм-аут, по умолчанию 10 минут", "Timeout, 10 minutes by default", { example: "/mute @Nika", perm: P.mod, keys: { ru: "мут тайм-аут заглушить", en: "mute timeout" } }),
+  c("unmute", "/unmute", "moderation", "Снять тайм-аут", "Remove a timeout", { example: "/unmute @Nika", perm: P.mod, keys: { ru: "размут", en: "unmute" } }),
+  c("warn", "/warn", "moderation", "Предупреждение с номером дела", "Warning with a case number", { example: "/warn @Nika", perm: P.mod, keys: { ru: "варн предупреждение", en: "warn warning" } }),
+  c("mod", "/mod warn · timeout · untimeout · kick · ban · unban", "moderation", "Полный набор действий с номером дела, бан бывает временным. Тоже показывает карточку", "The full set of actions with a case number, bans can be temporary. Shows a card too", { example: "/mod timeout @Nika 1h", perm: P.mod, keys: { ru: "бан кик мут тайм-аут предупреждение варн", en: "ban kick mute timeout warn" } }),
   c("mod-purge", "/mod purge · slowmode", "moderation", "Очистка сообщений и медленный режим", "Purge messages and set slowmode", { example: "/mod purge 50", perm: P.mod, keys: { ru: "очистить удалить медленный", en: "clear delete slow" } }),
   c("case", "/case view · history · edit · note", "moderation", "Дела модерации: просмотр, история участника, правка причины, приватные заметки стаффа", "Moderation cases: view, member history, edit reason, private staff notes", { example: "/case history @Nika", perm: P.mod, keys: { ru: "дело история заметка", en: "case history note" } }),
   c("report", "/report", "moderation", "Пожаловаться модераторам", "Report to moderators", { example: "/report", keys: { ru: "жалоба", en: "complaint" } }),
-  { id: "report-message", kind: "message", name: "Пожаловаться", module: "moderation", desc: { ru: "Жалоба на конкретное сообщение, уходит в журнал с кнопками", en: "Report a specific message; it lands in the log with buttons" }, keys: { ru: "жалоба пкм", en: "report right click" } },
+  { id: "report-message", kind: "message", name: "Пожаловаться", module: "moderation", audience: "member", desc: { ru: "Жалоба на конкретное сообщение, уходит в журнал с кнопками", en: "Report a specific message; it lands in the log with buttons" }, keys: { ru: "жалоба пкм", en: "report right click" } },
   c("appeal", "/appeal", "moderation", "Апелляция на наказание, в том числе для забаненных через сервер поддержки", "Appeal a punishment, including banned users via a support server", { example: "/appeal", keys: { ru: "апелляция обжаловать разбан", en: "appeal unban" } }),
 
   // Tickets
@@ -102,9 +119,9 @@ export const commands: Command[] = [
 
   // Fun
   ...actions.map(([id, ru, en, k]) => c(id, `/${id}`, "fun", `${ru}: карточка с GIF, подписью и кнопкой «Ответить тем же»`, `${en}: a GIF card with a caption and a Return the favour button`, { example: `/${id} @Nika`, keys: { ru: k, en: en.toLowerCase() } })),
-  { id: "hug-user", kind: "user", name: "Обнять", module: "fun", desc: { ru: "Обнять участника из его меню", en: "Hug a member from their menu" }, keys: { ru: "обнять пкм", en: "hug right click" } },
-  c("react", "/react", "fun", "Реакция на эмоцию: 10 вариантов", "Emotion reaction: 10 options", { example: "/react", keys: { ru: "эмоция реакция танец смех", en: "emotion dance laugh" } }),
-  c("fun-games", "/fun 8ball · coin · roll · stats · optout", "fun", "Шар судьбы, монетка, кубик, ваша статистика. optout отключает действия на вас", "Magic 8-ball, coin, dice, your stats. optout turns off actions on you", { example: "/fun roll", keys: { ru: "монетка кубик шар игра", en: "coin dice game" } }),
+  { id: "hug-user", kind: "user", name: "Обнять", module: "fun", audience: "member", desc: { ru: "Обнять участника из его меню", en: "Hug a member from their menu" }, keys: { ru: "обнять пкм", en: "hug right click" } },
+  c("react", "/react", "fun", "Реакция на эмоцию: 21 вариант, от танца до «бака»", "Emotion reaction: 21 options, from dance to “baka”", { example: "/react", keys: { ru: "эмоция реакция танец смех", en: "emotion dance laugh" } }),
+  c("fun-games", "/fun 8ball · coin · roll · stats · optout", "fun", "Шар 8 (39 ответов, цвет по смыслу), монетка, кубик, статистика. optout отключает действия на вас", "8-ball (39 answers, coloured by meaning), coin, dice, stats. optout turns off actions on you", { example: "/fun roll", keys: { ru: "монетка кубик шар игра", en: "coin dice game" } }),
   c("fun-gif", "/fun gif add · list · remove", "fun", "Свои GIF сервера, можно по прямой ссылке i.pinimg.com", "The server's own GIFs, direct i.pinimg.com links work", { example: "/fun gif add", keys: { ru: "гиф свои", en: "gif custom" } }),
   c("fun-sticker", "/fun sticker set · off · auto · list", "fun", "Стикеры сервера в карточках, бот подбирает их по эмодзи или названию", "Server stickers in cards, picked by emoji or name", { example: "/fun sticker auto", keys: { ru: "стикер", en: "sticker" } }),
 

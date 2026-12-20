@@ -11,7 +11,7 @@ export function Demo() {
           <h1>{t.demo.title}</h1>
           <p className="lead">{t.demo.lead}</p>
         </header>
-        <DemoShell syncUrl idPrefix="demo" />
+        <DemoShell />
       </div>
     </Layout>
   );

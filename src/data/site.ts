@@ -1,43 +1,53 @@
 /**
- * Public facts and links for the site. Nothing here is secret: the bot token and .env never reach the site.
- * Source: GAGNEXX v0.5.0 report (20.12.2026) and the bot's own invite builder (core/inviteUrl).
+ * Public facts and links. Nothing here is secret: the bot token and .env never reach the site.
+ * Sources: the bot's v0.6 release (log: "Registered 54 commands", "Logged in as Gagnidze#8717"),
+ * its invite builder, and a GagneXx server invite checked against Discord's API.
  * A link set to null shows a clear "not available yet" state instead of a broken button.
  */
 export const site = {
-  name: "GAGNEXX",
-  version: "0.5.0",
-  /** Counted by the bot's registry (allCommandData) for v0.5.0. Slash commands + context-menu actions. */
-  commandCount: 43,
+  /** Bot name as shown in Discord. DZE is its short mark. */
+  botName: "Gagnidze",
+  botTag: "Gagnidze#8717",
+  mark: "DZE",
+  /** Discord server of the project. */
+  serverName: "Gagnex",
+  version: "0.6.0",
+  commandCount: 54,
   moduleCount: 15,
+  testCount: 54,
   /** Discord application / bot user ID. */
   clientId: "1584161096808403137",
-  /**
-   * Invite with the minimal permission set the bot computes from its modules (no Administrator):
-   * Kick/Ban Members, Manage Channels, Manage Server (AutoMod rules), View Channels, Send Messages,
-   * Manage Messages, Embed Links, Attach Files, Read Message History, Mention Everyone, Connect,
-   * Move Members, Manage Roles, Manage Threads, Create Public/Private Threads, Send Messages in Threads,
-   * Moderate Members.
-   */
+  /** Minimal permission set the bot computes from its modules (no Administrator). */
   inviteUrl:
     "https://discord.com/oauth2/authorize?client_id=1584161096808403137&scope=bot+applications.commands&permissions=1494935137334" as string | null,
-  /** Discord profile of the bot. */
   botProfileUrl: "https://discord.com/users/1584161096808403137" as string | null,
+  /**
+   * GagneXx server invite. It is temporary: Discord's API reports it expires 2026-12-28 17:31 UTC.
+   * The site hides the link after this moment. Replace with a permanent invite when there is one.
+   */
+  serverInvite: { url: "https://discord.gg/xHDt34dDv", expiresAt: "2026-12-28T17:31:04Z" } as { url: string; expiresAt: string | null } | null,
   /** Fill in when public. PRIVACY.md and TERMS.md exist in the bot repo but have no public URL yet. */
   supportUrl: null as string | null,
-  repoUrl: null as string | null,
+  repoUrl: "https://github.com/gagno2x/gagnexx-site" as string | null,
   privacyUrl: null as string | null,
   termsUrl: null as string | null,
-  /**
-   * Public site URL for canonical links and the absolute og:image Discord needs.
-   * Not decided yet: set SITE_URL when building (SITE_URL=https://example.com npm run build).
-   */
-  siteUrl: null as string | null,
+  /** Real avatar and banner are on the owner's PC, not in this repo, so the site uses the DZE mark. */
+  avatarUrl: null as string | null,
+  bannerUrl: null as string | null,
 } as const;
+
+/** The invite counts only while it is valid. Checked at render time in the browser. */
+export function serverInviteUrl(now = Date.now()): string | null {
+  const inv = site.serverInvite;
+  if (!inv) return null;
+  if (inv.expiresAt && Date.parse(inv.expiresAt) <= now) return null;
+  return inv.url;
+}
 
 export const invitePermissions: { ru: string; en: string; why: { ru: string; en: string } }[] = [
   { ru: "Просмотр каналов", en: "View Channels", why: { ru: "видеть каналы, где работают команды", en: "see channels where commands run" } },
   { ru: "Отправка сообщений", en: "Send Messages", why: { ru: "карточки, ответы и журналы", en: "cards, replies and logs" } },
-  { ru: "Встраивание ссылок", en: "Embed Links", why: { ru: "карточки GAGNEXX", en: "GAGNEXX cards" } },
+  { ru: "Встраивание ссылок", en: "Embed Links", why: { ru: "карточки бота", en: "bot cards" } },
   { ru: "Прикрепление файлов", en: "Attach Files", why: { ru: "картинки в анонимках, транскрипты", en: "confession images, transcripts" } },
   { ru: "Чтение истории сообщений", en: "Read Message History", why: { ru: "жалобы на сообщения, очистка", en: "message reports, purge" } },
   { ru: "Упоминание @everyone", en: "Mention Everyone", why: { ru: "объявления с пингом, только по выбору автора", en: "announcement pings, only when the author picks it" } },
@@ -49,9 +59,9 @@ export const invitePermissions: { ru: string; en: string; why: { ru: string; en:
   { ru: "Создание публичных веток", en: "Create Public Threads", why: { ru: "обсуждение идей и анонимок", en: "discussion of suggestions and confessions" } },
   { ru: "Создание приватных веток", en: "Create Private Threads", why: { ru: "тикеты в виде веток", en: "tickets as threads" } },
   { ru: "Отправка сообщений в ветках", en: "Send Messages in Threads", why: { ru: "ответы внутри веток", en: "replies inside threads" } },
-  { ru: "Тайм-аут участников", en: "Moderate Members", why: { ru: "/mod timeout", en: "/mod timeout" } },
-  { ru: "Выгонять участников", en: "Kick Members", why: { ru: "/mod kick", en: "/mod kick" } },
-  { ru: "Банить участников", en: "Ban Members", why: { ru: "/mod ban, временные баны", en: "/mod ban, temporary bans" } },
+  { ru: "Тайм-аут участников", en: "Moderate Members", why: { ru: "/mute, /mod timeout", en: "/mute, /mod timeout" } },
+  { ru: "Выгонять участников", en: "Kick Members", why: { ru: "/kick", en: "/kick" } },
+  { ru: "Банить участников", en: "Ban Members", why: { ru: "/ban, временные баны", en: "/ban, temporary bans" } },
   { ru: "Подключаться", en: "Connect", why: { ru: "голосовые комнаты «Войти, чтобы создать»", en: "“Join to create” voice rooms" } },
   { ru: "Перемещать участников", en: "Move Members", why: { ru: "перенос в созданную комнату, /voice kick", en: "move into the new room, /voice kick" } },
 ];
