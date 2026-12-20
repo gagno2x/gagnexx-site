@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <path d="M7 1.5h18l5.5 9-2.5 15.5-9 4.5H9L2 22.5l-.5-12z" fill="#0E0F13" stroke="#626A7B" stroke-width="1" stroke-linejoin="round"/>
   <path d="M7 1.5l5 8.5h11l2-8.5M12 10l-10.5.5M23 10l7.5.5" fill="none" stroke="#C9CFDA" stroke-width="0.6" opacity="0.7"/>
-  <text x="16" y="22.2" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-weight="800" font-size="9.6" fill="#F0F2F5">DZE</text>
+  <text x="16" y="22.2" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="9.6" fill="#F0F2F5">DZE</text>
 </svg>
