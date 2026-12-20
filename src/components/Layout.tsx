@@ -1,3 +1,4 @@
+import { Backdrop } from "./Backdrop";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { serverInviteUrl, site } from "../data/site";
@@ -85,6 +86,7 @@ export function Layout({ page, children }: { page: PageKey; children: ReactNode 
 
   return (
     <>
+      <Backdrop />
       <a className="skip" href="#main">{t.skip}</a>
       <header className="topbar">
         <div className="wrap topbar__in">

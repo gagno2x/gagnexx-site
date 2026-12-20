@@ -4,8 +4,8 @@
      page = --bg, surface = --surface, surface-raised = --raised, surface-hover = --hover, border-subtle = --line,
      border-control = --edge, text-muted = --text2, accent-text (on button) = --accent-ink. */
   --bg: #090A0D; --surface: #13151A; --raised: #1B1E25; --line: #303540; --edge: #707B8D; --text: #F2F4F8; --text2: #ADB5C2;
-  --accent: #B7A8F1; --accent-ink: #171124; --accent-text: #B7A8F1; --accent-soft: #2C2A3E; --accent-line: #8A80B8;
-  --ok: #8DD6AF; --warn: #F0C481; --err: #F2A2A7; --ok-fill: #8DD6AF; --sheen: #DCE2EC; --hover: #252A34; --focus: #D0C4FF; --rim: #7E889A;
+  --accent: #E2BC6A; --accent-ink: #1A1306; --accent-text: #E2BC6A; --accent-soft: #2A2417; --accent-line: #9A814A;
+  --ok: #8DD6AF; --warn: #F0C481; --err: #F2A2A7; --ok-fill: #8DD6AF; --sheen: #DCE2EC; --hover: #252A34; --focus: #F3D58C; --rim: #7E889A;
   --depth: 0 1px 0 rgb(220 226 236 / 0.10) inset, 0 20px 44px -20px rgb(0 0 0 / 0.95);
 
   --font-display: "Manrope", system-ui, sans-serif;
@@ -26,12 +26,12 @@
   --mark-fill: #0E0F13; --mark-text: #F2F4F8; --mark-edge: #3A3F4B;
   color-scheme: dark;
 }
-:root[data-theme="obsidian"] { --bn-0: #171A21; --bn-low: #111318; --bn-frag: #030405; --bn-facet: #1F232C; --bn-arc: #B4BCCA; --bn-glint: #B7A8F1; --bn-glint-op: 0.24; --bn-mark: #DCE2EC; --mark-edge: #7E889A; }
+:root[data-theme="obsidian"] { --bn-0: #171A21; --bn-low: #111318; --bn-frag: #030405; --bn-facet: #1F232C; --bn-arc: #B4BCCA; --bn-glint: #E2BC6A; --bn-glint-op: 0.24; --bn-mark: #DCE2EC; --mark-edge: #7E889A; }
 :root[data-side="light"] { --bn-0: #E8EBF0; --bn-low: #DDE1E8; --bn-frag: #1C1F26; --bn-facet: #2B2F38; --bn-arc: #C9CFDA; --bn-glint: var(--accent); --bn-glint-op: 0.22; --bn-mark: #3B414D; --mark-edge: #0E0F13; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 400 var(--fs-md)/1.6 var(--font-body); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; background: var(--bg); }
+body { margin: 0; background: transparent; color: var(--text); font: 400 var(--fs-md)/1.6 var(--font-body); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
 img, svg, canvas { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -148,3 +148,34 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Page background (fx) ---------- */
+.bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background: var(--bg); isolation: isolate; }
+.bgfx > * { position: absolute; }
+.bgfx__pool { width: 70vmax; height: 70vmax; border-radius: 50%; opacity: var(--fx-op); will-change: transform; animation: pool 38s var(--ease) infinite alternate; }
+.bgfx__pool--a { left: -18vmax; top: -24vmax; background: radial-gradient(closest-side, var(--fx1), transparent); }
+.bgfx__pool--b { right: -22vmax; top: 8vmax; background: radial-gradient(closest-side, var(--fx2), transparent); animation-duration: 46s; animation-delay: -12s; }
+.bgfx__pool--c { left: 18vmax; bottom: -34vmax; background: radial-gradient(closest-side, var(--fx3), transparent); animation-duration: 54s; animation-delay: -26s; }
+@keyframes pool {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(9vmax, 6vmax) scale(1.12); }
+  100% { transform: translate(-6vmax, 10vmax) scale(0.94); }
+}
+/* A band of cold light crossing the glass, tinted by the shimmer colours. */
+.bgfx__sheen { inset: -50% -50%; opacity: calc(var(--fx-op) * 0.6);
+  background: linear-gradient(115deg, transparent 36%, var(--fx2) 46%, var(--fx1) 50%, var(--fx3) 54%, transparent 64%);
+  will-change: transform; animation: sheen 16s linear infinite; }
+@keyframes sheen { from { transform: translateX(-30%); } to { transform: translateX(30%); } }
+.bgfx__facets { inset: 0; width: 100%; height: 100%; display: none; }
+.bgfx__facets > path { opacity: calc(var(--fx-op) * 0.55); }
+.bgfx__edges path { fill: none; stroke: var(--rim); stroke-width: 1; opacity: 0.35; vector-effect: non-scaling-stroke; }
+.bgfx__lamp { left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, var(--fx1), transparent); transform: translate(var(--mx, -999px), var(--my, -999px)); transition: opacity 0.6s; }
+.bgfx[data-lamp="1"] .bgfx__lamp { opacity: calc(var(--fx-op) * 0.8); }
+.bgfx__clamp { inset: 0; background: var(--fx-clamp); mix-blend-mode: darken; }
+:root[data-side="light"] .bgfx__clamp { mix-blend-mode: lighten; }
+:root[data-fx="facets"] .bgfx__facets { display: block; }
+:root[data-fx="facets"] .bgfx__pool { opacity: calc(var(--fx-op) * 0.45); }
+:root[data-fx="none"] .bgfx { display: none; }
+.bgfx[data-paused="1"] > * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .bgfx > * { animation: none !important; } .bgfx__lamp { display: none; } }

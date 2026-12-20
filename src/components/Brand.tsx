@@ -45,7 +45,7 @@ function Fragment({ w, h }: { w: number; h: number }) {
       <path d={facet} fill="none" stroke="var(--bn-arc)" strokeWidth="0.9" opacity="0.6" />
       <path d={low} fill="none" stroke="var(--bn-arc)" strokeWidth="0.8" opacity="0.45" />
       <path d={`M${P(0.42, 0.34)} C ${P(0.55, 0.42)}, ${P(0.7, 0.4)}, ${P(0.84, 0.3)}`} fill="none" stroke="var(--bn-arc)" strokeWidth="0.8" opacity="0.4" />
-      {/* Cool lavender reflection on the lit face. */}
+      {/* Golden sheen on the lit face. */}
       <path d={`M${P(0.36, 0.78)} C ${P(0.5, 0.6)}, ${P(0.7, 0.54)}, ${P(0.9, 0.55)} C ${P(0.74, 0.66)}, ${P(0.56, 0.76)}, ${P(0.36, 0.78)} Z`} fill="var(--bn-glint)" opacity="var(--bn-glint-op)" />
       {/* Silver highlight along the top edge, brightest where the cold light hits. */}
       <path d={top} fill="none" stroke="var(--bn-arc)" strokeWidth="1.2" />

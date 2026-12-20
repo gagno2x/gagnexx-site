@@ -3,7 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Mode = "system" | "light" | "dark";
 export type PresetId = "obsidian" | "dark" | "arctic" | "ember" | "forest" | "pearl" | "light";
 export interface CustomColors { bg: string; surface: string; accent: string; text: string }
-export interface Appearance { mode: Mode; dark: PresetId | "custom"; light: PresetId | "custom"; custom: CustomColors | null }
+export type Fx = "none" | "flow" | "facets";
+export type Hue = "theme" | "rainbow" | "magma" | "ice" | "moss";
+export interface Appearance { mode: Mode; dark: PresetId | "custom"; light: PresetId | "custom"; custom: CustomColors | null; fx: Fx; hue: Hue; level: 1 | 2 | 3 }
 export interface Palette {
   kind: "dark" | "light"; bg: string; surface: string; raised: string; line: string; edge: string; text: string; text2: string;
   accent: string; ok: string; warn: string; err: string; sheen: string; depth: string;
@@ -19,6 +21,8 @@ interface GxTheme {
   KEY: string;
   DEFAULTS: Appearance;
   PRESETS: Record<PresetId, Palette>;
+  HUES: Record<Exclude<Hue, "theme">, [string, string, string]>;
+  mix(a: string, b: string, t: number): string;
   load(): Appearance;
   save(a: Appearance): void;
   apply(a: Appearance): Tokens;
@@ -32,13 +36,13 @@ declare global { interface Window { gxTheme?: GxTheme } }
 
 export const DARK_PRESETS: PresetId[] = ["obsidian", "dark", "arctic", "ember", "forest"];
 export const LIGHT_PRESETS: PresetId[] = ["pearl", "light"];
-export const DEFAULT_APPEARANCE: Appearance = { mode: "system", dark: "obsidian", light: "pearl", custom: null };
+export const DEFAULT_APPEARANCE: Appearance = { mode: "system", dark: "obsidian", light: "pearl", custom: null, fx: "flow", hue: "theme", level: 2 };
 
 /** Used during prerender, before theme.js runs in the browser (Obsidian). */
 const SSR_TOKENS: Tokens = {
   kind: "dark", id: "obsidian", side: "dark", bg: "#090A0D", surface: "#13151A", raised: "#1B1E25", line: "#303540", edge: "#707B8D",
-  text: "#F2F4F8", text2: "#ADB5C2", accent: "#B7A8F1", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#DCE2EC", depth: "",
-  accentInk: "#171124", accentText: "#B7A8F1", accentSoft: "#2C2A3E", accentLine: "#8A80B8", okText: "#8DD6AF", warnText: "#F0C481", errText: "#F2A2A7", hover: "#252A34", focus: "#D0C4FF", rim: "#7E889A",
+  text: "#F2F4F8", text2: "#ADB5C2", accent: "#E2BC6A", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#DCE2EC", depth: "",
+  accentInk: "#1A1306", accentText: "#E2BC6A", accentSoft: "#2A2417", accentLine: "#9A814A", okText: "#8DD6AF", warnText: "#F0C481", errText: "#F2A2A7", hover: "#252A34", focus: "#F3D58C", rim: "#7E889A",
 };
 
 interface Ctx {
@@ -49,9 +53,10 @@ interface Ctx {
   choose(id: PresetId): void;
   saveCustom(c: CustomColors): void;
   reset(): void;
+  setFx(patch: Partial<Pick<Appearance, "fx" | "hue" | "level">>): void;
   api: GxTheme | null;
 }
-const ThemeCtx = createContext<Ctx>({ appearance: DEFAULT_APPEARANCE, tokens: SSR_TOKENS, ready: false, setMode: () => {}, choose: () => {}, saveCustom: () => {}, reset: () => {}, api: null });
+const ThemeCtx = createContext<Ctx>({ appearance: DEFAULT_APPEARANCE, tokens: SSR_TOKENS, ready: false, setMode: () => {}, choose: () => {}, saveCustom: () => {}, reset: () => {}, setFx: () => {}, api: null });
 
 const systemSide = () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
@@ -108,7 +113,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (window.gxTheme) setTokens(window.gxTheme.apply(DEFAULT_APPEARANCE));
   }, []);
 
-  const value = useMemo<Ctx>(() => ({ appearance, tokens, ready: !!api, setMode, choose, saveCustom, reset, api }), [appearance, tokens, api, setMode, choose, saveCustom, reset]);
+  const setFx = useCallback((patch: Partial<Pick<Appearance, "fx" | "hue" | "level">>) => commit({ ...appearance, ...patch }), [appearance, commit]);
+  const value = useMemo<Ctx>(() => ({ appearance, tokens, ready: !!api, setMode, choose, saveCustom, reset, setFx, api }), [appearance, tokens, api, setMode, choose, saveCustom, reset, setFx]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
 

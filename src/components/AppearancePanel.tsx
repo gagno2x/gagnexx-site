@@ -17,7 +17,7 @@ function MiniPreview({ p, ink, name, id }: { p: Palette; ink: string; name: stri
   return (
     <span className={`pv ${id === "obsidian" ? "pv--obsidian" : ""}`} style={vars(p, ink)} aria-hidden="true">
       <span className="pv__bar" />
-      <svg className="pv__shard" viewBox="0 0 100 70" preserveAspectRatio="xMaxYMid slice"><path d="M20 70C26 44 42 24 66 14L104 2V70Z" fill="#030405" /><path d="M40 70C48 52 62 42 82 38L104 36V70Z" fill="#111319" /><path d="M20 70C26 44 42 24 66 14L104 2" fill="none" stroke="#DCE2EC" strokeWidth="1.4" /><path d="M48 54C60 46 74 44 92 44" fill="none" stroke="#B7A8F1" strokeWidth="1" opacity="0.6" /></svg>
+      <svg className="pv__shard" viewBox="0 0 100 70" preserveAspectRatio="xMaxYMid slice"><path d="M20 70C26 44 42 24 66 14L104 2V70Z" fill="#030405" /><path d="M40 70C48 52 62 42 82 38L104 36V70Z" fill="#111319" /><path d="M20 70C26 44 42 24 66 14L104 2" fill="none" stroke="#DCE2EC" strokeWidth="1.4" /><path d="M48 54C60 46 74 44 92 44" fill="none" stroke="#E2BC6A" strokeWidth="1" opacity="0.6" /></svg>
       <span className="pv__card">
         <span className="pv__name">{name}</span>
         <span className="pv__line" />
@@ -27,10 +27,18 @@ function MiniPreview({ p, ink, name, id }: { p: Palette; ink: string; name: stri
   );
 }
 
+const BG = {
+  ru: { title: "Фон", style: "Рисунок фона", fx: { none: "Без фона", flow: "Перелив", facets: "Грани" }, colors: "Цвета перелива",
+    hue: { theme: "Как тема", rainbow: "Радужный", magma: "Магма", ice: "Лёд", moss: "Мох" }, level: "Яркость", levels: ["Тихо", "Средне", "Ярко"] },
+  en: { title: "Background", style: "Background pattern", fx: { none: "None", flow: "Shimmer", facets: "Facets" }, colors: "Shimmer colours",
+    hue: { theme: "Match theme", rainbow: "Rainbow", magma: "Magma", ice: "Ice", moss: "Moss" }, level: "Strength", levels: ["Quiet", "Medium", "Bright"] },
+};
+
 export function AppearancePanel() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const a = t.appearance;
-  const { appearance, tokens, setMode, choose, saveCustom, reset, api } = useTheme();
+  const b = BG[lang];
+  const { appearance, tokens, setMode, choose, saveCustom, reset, setFx, api } = useTheme();
   const [tab, setTab] = useState<"presets" | "custom">(appearance.custom && tokens.id === "custom" ? "custom" : "presets");
   const start: CustomColors = appearance.custom ?? { bg: tokens.bg, surface: tokens.surface, accent: tokens.accent, text: tokens.text };
   const [draft, setDraft] = useState<CustomColors>(start);
@@ -70,6 +78,34 @@ export function AppearancePanel() {
             <button key={m.v} type="button" role="radio" aria-checked={appearance.mode === m.v} onClick={() => setMode(m.v)}>
               {a.modes[m.v]}
             </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {/* Page background: pattern, shimmer colours and strength. */}
+      <fieldset className="field-group bgset">
+        <legend className="label">{b.title}</legend>
+        <div className="seg seg--full" role="radiogroup" aria-label={b.style}>
+          {(["none", "flow", "facets"] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={appearance.fx === v} onClick={() => setFx({ fx: v })}>{b.fx[v]}</button>
+          ))}
+        </div>
+        <p className="label bgset__sub" id={`${id}-hue`}>{b.colors}</p>
+        <div className="hues" role="radiogroup" aria-labelledby={`${id}-hue`}>
+          {(["theme", "rainbow", "magma", "ice", "moss"] as const).map((h) => {
+            const c = h === "theme" ? [tokens.accent, api?.mix(tokens.accent, "#F28C3A", 0.5) ?? tokens.accent, api?.mix(tokens.accent, "#3FBFA6", 0.55) ?? tokens.accent] : api?.HUES[h] ?? ["#888", "#888", "#888"];
+            return (
+              <button key={h} type="button" role="radio" className="hue" aria-checked={appearance.hue === h} disabled={appearance.fx === "none"} onClick={() => setFx({ hue: h })}>
+                <span className="hue__dot" style={{ background: `conic-gradient(${c[0]}, ${c[1]}, ${c[2]}, ${c[0]})` }} aria-hidden="true" />
+                <span>{b.hue[h]}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="label bgset__sub">{b.level}</p>
+        <div className="seg seg--full" role="radiogroup" aria-label={b.level}>
+          {([1, 2, 3] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={appearance.level === v} disabled={appearance.fx === "none"} onClick={() => setFx({ level: v })}>{b.levels[v - 1]}</button>
           ))}
         </div>
       </fieldset>

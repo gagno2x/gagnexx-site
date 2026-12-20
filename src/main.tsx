@@ -20,7 +20,7 @@ class Guard extends Component<{ children: ReactNode }, { err: string | null }> {
         <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>{ru ? "Страница не загрузилась" : "The page didn't load"}</h1>
         <p style={{ margin: "0 0 12px", color: "#ADB5C2" }}>{ru ? "Сбрось сохранённое оформление и открой страницу снова." : "Reset the saved appearance and open the page again."}</p>
         <code style={{ display: "block", fontSize: 13, color: "#F2A2A7", marginBottom: 16, overflowWrap: "anywhere" }}>{this.state.err}</code>
-        <button type="button" style={{ minHeight: 44, padding: "0 16px", borderRadius: 8, border: 0, background: "#B7A8F1", color: "#171124", fontWeight: 600, cursor: "pointer" }}
+        <button type="button" style={{ minHeight: 44, padding: "0 16px", borderRadius: 8, border: 0, background: "#E2BC6A", color: "#1A1306", fontWeight: 600, cursor: "pointer" }}
           onClick={() => { try { localStorage.removeItem("gx-appearance-v2"); localStorage.removeItem("gx-appearance"); } catch { /* blocked */ } location.reload(); }}>
           {ru ? "Сбросить и перезагрузить" : "Reset and reload"}
         </button>
