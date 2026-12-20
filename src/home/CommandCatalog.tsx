@@ -15,7 +15,7 @@ export function CommandCatalog() {
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const tx = lang === "ru"
-    ? { title: "Каталог команд", lead: "Все команды Gagnidze по модулям.", find: "Найти команду", none: "Такой команды нет. Попробуй «мут», «розыгрыш» или «уровень».", all: `Все ${site.commandCount} команды`, key: "Нажми / чтобы искать" }
+    ? { title: "Каталог команд", lead: "Все команды Gagnidze по модулям.", find: "Найти команду", none: "Такой команды нет. Попробуй «мут», «розыгрыш» или «уровень».", all: `Все команды (${site.commandCount})`, key: "Нажми / чтобы искать" }
     : { title: "Command catalog", lead: "Every Gagnidze command, by module.", find: "Find a command", none: "No such command. Try “mute”, “giveaway” or “level”.", all: `All ${site.commandCount} commands`, key: "Press / to search" };
 
   useEffect(() => {
