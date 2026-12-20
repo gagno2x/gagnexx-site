@@ -1,21 +1,24 @@
 /*
- * GAGNEXX design tokens. Loaded before first paint so the saved theme and accent apply with no flash.
+ * Gagnidze themes. Loaded before first paint so the saved theme applies with no flash.
+ * Each preset is a full palette: background, surfaces, text, borders, accent, shadows and states.
+ * Mode picks which saved preset is used: System follows the device, Light and Dark force one side.
  * The React app calls window.gxTheme.apply() on every change; the 3D scene reads the same CSS variables.
  * Solid colours only: every derived shade is a flat mix, never a gradient.
  */
 (function () {
-  var KEY = "gx-appearance";
-  var BASE = {
-    dark: { bg: "#121318", panel: "#1B1D25", raised: "#232632", border: "#353844", text: "#F2F1F5", text2: "#A8AAB8", ok: "#4CC38A", warn: "#E8B341", err: "#F26D78" },
-    light: { bg: "#F7F4EF", panel: "#FFFDFA", raised: "#EFEBE4", border: "#D6D0C6", text: "#1A1922", text2: "#55535F", ok: "#1E7A4C", warn: "#8A5A00", err: "#B3261E" },
-  };
+  var KEY = "gx-appearance-v2";
+  // bg, surface, raised, line (decorative), edge (meaningful border, 3:1), text, text2, accent + states.
   var PRESETS = {
-    amethyst: { dark: "#B39BFF", light: "#5B3FD1" },
-    lime: { dark: "#C4F04E", light: "#4A6A00" },
-    ice: { dark: "#7FD6F2", light: "#0B6A86" },
-    cinnabar: { dark: "#FF7357", light: "#B1361C" },
+    // Obsidian: black volcanic glass. Near-black neutral page, cold silver rims on raised panels, lavender for choice and action.
+    obsidian: { kind: "dark", bg: "#090A0D", surface: "#13151A", raised: "#1B1E25", hoverC: "#252A34", line: "#303540", edge: "#707B8D", text: "#F2F4F8", text2: "#ADB5C2", accent: "#B7A8F1", ink: "#171124", focus: "#D0C4FF", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#DCE2EC", rim: "#7E889A", depth: "0 1px 0 rgb(220 226 236 / 0.10) inset, 0 20px 44px -20px rgb(0 0 0 / 0.95)" },
+    dark: { kind: "dark", bg: "#16171C", surface: "#1E2027", raised: "#272A33", line: "#33363F", edge: "#767B8A", text: "#F2F1F5", text2: "#ABADBA", accent: "#B39BFF", ok: "#4CC38A", warn: "#E8B341", err: "#F26D78", sheen: "#8C8FA0", depth: "0 12px 28px -16px rgb(0 0 0 / 0.7)" },
+    arctic: { kind: "dark", bg: "#0D1520", surface: "#15202E", raised: "#1E2B3C", line: "#2A394C", edge: "#5E7591", text: "#EAF1F8", text2: "#A9B8CA", accent: "#7CC4F2", ok: "#5CCBA0", warn: "#E9C062", err: "#F48A92", sheen: "#BFD8EE", depth: "0 1px 0 rgb(200 225 255 / 0.06) inset, 0 16px 34px -18px rgb(0 8 20 / 0.85)" },
+    ember: { kind: "dark", bg: "#14100E", surface: "#1E1815", raised: "#29211C", line: "#3A2F28", edge: "#8C7564", text: "#F6EFE9", text2: "#C4B4A7", accent: "#E79E62", ok: "#7FCB8E", warn: "#E9C15A", err: "#F2827A", sheen: "#E8B58C", depth: "0 1px 0 rgb(255 210 170 / 0.06) inset, 0 16px 34px -18px rgb(10 4 0 / 0.85)" },
+    forest: { kind: "dark", bg: "#0B130F", surface: "#121E18", raised: "#1A2A21", line: "#253B2F", edge: "#5F8771", text: "#ECF4EF", text2: "#AABEB1", accent: "#82D6A3", ok: "#82D6A3", warn: "#E3C25F", err: "#F08A84", sheen: "#B9DEC6", depth: "0 1px 0 rgb(200 255 220 / 0.05) inset, 0 16px 34px -18px rgb(0 8 4 / 0.85)" },
+    pearl: { kind: "light", bg: "#F5F6F8", surface: "#FFFFFF", raised: "#EDEFF3", line: "#DFE2E8", edge: "#7A8191", text: "#13151A", text2: "#4D5462", accent: "#5B45C9", ok: "#1D7A4D", warn: "#8A5900", err: "#B42318", sheen: "#FFFFFF", depth: "0 1px 2px rgb(20 24 36 / 0.06), 0 10px 24px -16px rgb(20 24 36 / 0.25)" },
+    light: { kind: "light", bg: "#F7F4EF", surface: "#FFFDFA", raised: "#EFEBE4", line: "#DDD7CD", edge: "#8C857A", text: "#1A1922", text2: "#55535F", accent: "#5B3FD1", ok: "#1E7A4C", warn: "#8A5A00", err: "#B3261E", sheen: "#FFFFFF", depth: "0 1px 0 rgb(255 255 255 / 0.9) inset, 0 14px 30px -18px rgb(40 30 20 / 0.35)" },
   };
-  var DEFAULTS = { mode: "system", accent: "amethyst", custom: "#B39BFF" };
+  var DEFAULTS = { mode: "system", dark: "obsidian", light: "pearl", custom: null };
 
   function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function rgbToHex(r) { return "#" + r.map(function (v) { var s = Math.round(Math.max(0, Math.min(255, v))).toString(16); return s.length < 2 ? "0" + s : s; }).join("").toUpperCase(); }
@@ -26,50 +29,99 @@
   function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   function mix(a, b, t) { var x = hexToRgb(a), y = hexToRgb(b); return rgbToHex(x.map(function (v, i) { return v + (y[i] - v) * t; })); }
   function isHex(h) { return typeof h === "string" && /^#[0-9a-fA-F]{6}$/.test(h); }
-  /* Move the accent towards text colour until it reads as text on the background (4.5:1). */
-  function readable(accent, bg, toward) {
-    var c = accent, t = 0;
-    while (contrast(c, bg) < 4.5 && t < 1) { t += 0.05; c = mix(accent, toward, t); }
-    return c;
+  /* Move a colour towards `toward` until it reaches `min` contrast against every background. */
+  function reach(c, bgs, min, toward) {
+    var out = c, t = 0;
+    function ok() { return bgs.every(function (b) { return contrast(out, b) >= min; }); }
+    while (!ok() && t < 1) { t += 0.04; out = mix(c, toward, t); }
+    return out;
+  }
+  function ink(on) { return contrast("#0B0C10", on) >= contrast("#FFFFFF", on) ? "#0B0C10" : "#FFFFFF"; }
+
+  /** Build a full palette from four user colours. Returns the palette and every pair that is checked. */
+  function fromCustom(c) {
+    var bg = c.bg.toUpperCase(), surface = c.surface.toUpperCase(), accent = c.accent.toUpperCase(), text = c.text.toUpperCase();
+    var kind = lum(bg) < 0.2 ? "dark" : "light";
+    var raised = mix(surface, text, kind === "dark" ? 0.07 : 0.05);
+    var p = {
+      kind: kind, bg: bg, surface: surface, raised: raised,
+      line: mix(surface, text, 0.13),
+      edge: reach(mix(surface, text, 0.4), [bg, surface], 3, text),
+      text: text,
+      text2: reach(mix(text, surface, 0.32), [surface, raised, bg], 4.5, text),
+      accent: accent,
+      ok: kind === "dark" ? "#5BCB98" : "#1D7A4D", warn: kind === "dark" ? "#E6BA52" : "#8A5900", err: kind === "dark" ? "#F27C86" : "#B42318",
+      sheen: mix(text, accent, 0.2),
+      depth: kind === "dark" ? "0 16px 34px -18px rgb(0 0 0 / 0.8)" : "0 10px 24px -16px rgb(20 24 36 / 0.25)",
+    };
+    var checks = [
+      { id: "textBg", a: text, b: bg, min: 4.5 },
+      { id: "textSurface", a: text, b: surface, min: 4.5 },
+      { id: "accentBg", a: accent, b: bg, min: 3 },
+      { id: "accentSurface", a: accent, b: surface, min: 3 },
+      { id: "inkAccent", a: ink(accent), b: accent, min: 4.5 },
+    ].map(function (k) { var r = contrast(k.a, k.b); return { id: k.id, ratio: Math.floor(r * 10) / 10, min: k.min, ok: r >= k.min }; });
+    var safeText = contrast("#FFFFFF", bg) >= 4.5 && contrast("#FFFFFF", surface) >= 4.5 ? "#FFFFFF"
+      : contrast("#0B0C10", bg) >= 4.5 && contrast("#0B0C10", surface) >= 4.5 ? "#0B0C10" : null;
+    return { palette: p, checks: checks, ok: checks.every(function (k) { return k.ok; }), safeText: safeText };
   }
 
+  function validCustom(c) { return !!c && isHex(c.bg) && isHex(c.surface) && isHex(c.accent) && isHex(c.text) && fromCustom(c).ok; }
+
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && typeof s === "object") return Object.assign({}, DEFAULTS, s); } catch (_e) { /* storage blocked */ }
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (s && typeof s === "object") {
+        var out = Object.assign({}, DEFAULTS, s);
+        if (out.custom && !validCustom(out.custom)) out.custom = null;
+        if (["system", "light", "dark"].indexOf(out.mode) < 0) out.mode = "system";
+        return out;
+      }
+    } catch (_e) { /* storage blocked */ }
     return Object.assign({}, DEFAULTS);
   }
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_e) { /* storage blocked */ } }
   function systemDark() { try { return window.matchMedia("(prefers-color-scheme: dark)").matches; } catch (_e) { return true; } }
-  function resolvedMode(s) { return s.mode === "system" ? (systemDark() ? "dark" : "light") : s.mode; }
 
-  function tokens(s) {
-    var mode = resolvedMode(s);
-    var b = BASE[mode];
-    var accent = s.accent === "custom" && isHex(s.custom) ? s.custom.toUpperCase() : (PRESETS[s.accent] || PRESETS.amethyst)[mode];
-    var ink = contrast("#000000", accent) >= contrast("#FFFFFF", accent) ? "#0E0F13" : "#FFFFFF";
-    return Object.assign({}, b, {
-      mode: mode,
-      accent: accent,
-      accentInk: ink,
-      accentText: readable(accent, b.bg, b.text),
-      accentSoft: mix(b.panel, accent, mode === "dark" ? 0.16 : 0.12),
-      accentLine: mix(b.border, accent, 0.55),
-      accentContrast: contrast(accent, b.bg),
+  /** Which preset is shown right now, and its full token set. */
+  function resolve(s) {
+    var side = s.mode === "system" ? (systemDark() ? "dark" : "light") : s.mode;
+    var id = s[side];
+    var p;
+    if (id === "custom" && s.custom && fromCustom(s.custom).palette.kind === side) p = fromCustom(s.custom).palette;
+    else {
+      if (!PRESETS[id] || PRESETS[id].kind !== side) id = side === "dark" ? "obsidian" : "pearl";
+      p = PRESETS[id];
+    }
+    var bgs = [p.bg, p.surface, p.raised];
+    return Object.assign({}, p, {
+      id: id, side: side,
+      accentInk: p.ink && contrast(p.ink, p.accent) >= 4.5 ? p.ink : ink(p.accent),
+      focus: p.focus || reach(p.accent, [p.bg, p.surface], 3, p.text),
+      rim: p.rim || p.line,
+      accentText: reach(p.accent, bgs, 4.5, p.text),
+      accentSoft: mix(p.surface, p.accent, p.kind === "dark" ? 0.18 : 0.1),
+      accentLine: reach(mix(p.line, p.accent, 0.6), [p.bg, p.surface], 3, p.accent),
+      okText: reach(p.ok, bgs, 4.5, p.text), warnText: reach(p.warn, bgs, 4.5, p.text), errText: reach(p.err, bgs, 4.5, p.text),
+      hover: p.hoverC || mix(p.raised, p.text, 0.06),
     });
   }
 
   function apply(s) {
-    var t = tokens(s);
+    var t = resolve(s);
     var r = document.documentElement;
-    r.dataset.theme = t.mode;
-    r.style.colorScheme = t.mode;
-    var map = { bg: t.bg, panel: t.panel, raised: t.raised, border: t.border, text: t.text, text2: t.text2, ok: t.ok, warn: t.warn, err: t.err,
-      accent: t.accent, "accent-ink": t.accentInk, "accent-text": t.accentText, "accent-soft": t.accentSoft, "accent-line": t.accentLine };
+    r.dataset.theme = t.id;
+    r.dataset.side = t.kind;
+    r.style.colorScheme = t.kind;
+    var map = { bg: t.bg, surface: t.surface, raised: t.raised, line: t.line, edge: t.edge, text: t.text, text2: t.text2,
+      accent: t.accent, "accent-ink": t.accentInk, "accent-text": t.accentText, "accent-soft": t.accentSoft, "accent-line": t.accentLine,
+      ok: t.okText, warn: t.warnText, err: t.errText, "ok-fill": t.ok, sheen: t.sheen, hover: t.hover, depth: t.depth, focus: t.focus, rim: t.rim };
     for (var k in map) r.style.setProperty("--" + k, map[k]);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t.bg);
     return t;
   }
 
-  window.gxTheme = { KEY: KEY, DEFAULTS: DEFAULTS, PRESETS: PRESETS, BASE: BASE, load: load, save: save, apply: apply, tokens: tokens, contrast: contrast, isHex: isHex };
+  window.gxTheme = { KEY: KEY, DEFAULTS: DEFAULTS, PRESETS: PRESETS, load: load, save: save, apply: apply, resolve: resolve, fromCustom: fromCustom, contrast: contrast, isHex: isHex };
   apply(load());
 })();
