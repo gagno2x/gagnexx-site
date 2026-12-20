@@ -8,8 +8,7 @@ new Function(readFileSync(new URL("../public/theme.js", import.meta.url), "utf8"
 const g = window.gxTheme;
 let fails = 0;
 for (const id of Object.keys(g.PRESETS)) {
-  const side = g.PRESETS[id].kind;
-  const t = g.resolve({ mode: side, dark: side === "dark" ? id : "obsidian", light: side === "light" ? id : "pearl" });
+  const t = g.resolve({ theme: id });
   const pairs = [
     ["text/bg", t.text, t.bg, 4.5], ["text/surface", t.text, t.surface, 4.5], ["text/raised", t.text, t.raised, 4.5],
     ["text2/bg", t.text2, t.bg, 4.5], ["text2/surface", t.text2, t.surface, 4.5], ["text2/raised", t.text2, t.raised, 4.5],

@@ -1,9 +1,9 @@
-// Manrope for headings, Golos Text for text, navigation and forms, JetBrains Mono for commands only.
-// Every face ships its Latin and Cyrillic subsets; the browser loads only what a page uses.
-import "@fontsource/manrope/latin-700.css";
-import "@fontsource/manrope/cyrillic-700.css";
-import "@fontsource/manrope/latin-800.css";
-import "@fontsource/manrope/cyrillic-800.css";
+// Fira Sans Condensed for headings (Barlow Semi Condensed was tried but has no Cyrillic, so RU fell back to another
+// face), Golos Text for text, navigation and forms, JetBrains Mono for commands only. Latin + Cyrillic everywhere.
+import "@fontsource/fira-sans-condensed/latin-600.css";
+import "@fontsource/fira-sans-condensed/cyrillic-600.css";
+import "@fontsource/fira-sans-condensed/latin-700.css";
+import "@fontsource/fira-sans-condensed/cyrillic-700.css";
 import "@fontsource/golos-text/latin-400.css";
 import "@fontsource/golos-text/cyrillic-400.css";
 import "@fontsource/golos-text/latin-500.css";

@@ -1,18 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type Mode = "system" | "light" | "dark";
-export type PresetId = "obsidian" | "dark" | "arctic" | "ember" | "forest" | "pearl" | "light";
+export type PresetId = "obsidian" | "graphite" | "midnight" | "light";
 export interface CustomColors { bg: string; surface: string; accent: string; text: string }
-export type Fx = "none" | "flow" | "facets";
-export type Hue = "theme" | "rainbow" | "magma" | "ice" | "moss";
-export interface Appearance { mode: Mode; dark: PresetId | "custom"; light: PresetId | "custom"; custom: CustomColors | null; fx: Fx; hue: Hue; level: 1 | 2 | 3 }
+export interface Appearance { theme: PresetId | "custom"; custom: CustomColors | null }
 export interface Palette {
   kind: "dark" | "light"; bg: string; surface: string; raised: string; line: string; edge: string; text: string; text2: string;
-  accent: string; ok: string; warn: string; err: string; sheen: string; depth: string;
+  accent: string; ok: string; warn: string; err: string; sheen: string;
 }
 export interface Tokens extends Palette {
   id: PresetId | "custom"; side: "dark" | "light";
-  accentInk: string; accentText: string; accentSoft: string; accentLine: string; okText: string; warnText: string; errText: string; hover: string; focus: string; rim: string;
+  accentInk: string; accentText: string; accentSoft: string; accentLine: string; okText: string; warnText: string; errText: string;
+  hover: string; focus: string; rim: string; base: string; bevel: string;
 }
 export interface ContrastCheck { id: "textBg" | "textSurface" | "accentBg" | "accentSurface" | "inkAccent"; ratio: number; min: number; ok: boolean }
 export interface CustomResult { palette: Palette; checks: ContrastCheck[]; ok: boolean; safeText: string | null }
@@ -21,8 +19,6 @@ interface GxTheme {
   KEY: string;
   DEFAULTS: Appearance;
   PRESETS: Record<PresetId, Palette>;
-  HUES: Record<Exclude<Hue, "theme">, [string, string, string]>;
-  mix(a: string, b: string, t: number): string;
   load(): Appearance;
   save(a: Appearance): void;
   apply(a: Appearance): Tokens;
@@ -34,31 +30,28 @@ interface GxTheme {
 
 declare global { interface Window { gxTheme?: GxTheme } }
 
-export const DARK_PRESETS: PresetId[] = ["obsidian", "dark", "arctic", "ember", "forest"];
-export const LIGHT_PRESETS: PresetId[] = ["pearl", "light"];
-export const DEFAULT_APPEARANCE: Appearance = { mode: "system", dark: "obsidian", light: "pearl", custom: null, fx: "flow", hue: "theme", level: 2 };
+/** Dark palettes first; Light stays a separate option. */
+export const PRESET_IDS: PresetId[] = ["obsidian", "graphite", "midnight", "light"];
+export const DEFAULT_APPEARANCE: Appearance = { theme: "obsidian", custom: null };
 
 /** Used during prerender, before theme.js runs in the browser (Obsidian). */
 const SSR_TOKENS: Tokens = {
-  kind: "dark", id: "obsidian", side: "dark", bg: "#090A0D", surface: "#13151A", raised: "#1B1E25", line: "#303540", edge: "#707B8D",
-  text: "#F2F4F8", text2: "#ADB5C2", accent: "#E2BC6A", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#DCE2EC", depth: "",
-  accentInk: "#1A1306", accentText: "#E2BC6A", accentSoft: "#2A2417", accentLine: "#9A814A", okText: "#8DD6AF", warnText: "#F0C481", errText: "#F2A2A7", hover: "#252A34", focus: "#F3D58C", rim: "#7E889A",
+  kind: "dark", id: "obsidian", side: "dark", bg: "#08090C", surface: "#111318", raised: "#1A1D24", line: "#2A2E37", edge: "#6E7889",
+  text: "#EEF1F5", text2: "#A9B1BE", accent: "#C9D3DF", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#E6ECF3",
+  accentInk: "#0B0D11", accentText: "#C9D3DF", accentSoft: "#2A2E35", accentLine: "#8D96A3", okText: "#8DD6AF", warnText: "#F0C481", errText: "#F2A2A7",
+  hover: "#232731", focus: "#E6ECF3", rim: "#8A94A6", base: "#030405", bevel: "rgb(230 236 243 / 0.16)",
 };
 
 interface Ctx {
   appearance: Appearance;
   tokens: Tokens;
   ready: boolean;
-  setMode(m: Mode): void;
   choose(id: PresetId): void;
   saveCustom(c: CustomColors): void;
   reset(): void;
-  setFx(patch: Partial<Pick<Appearance, "fx" | "hue" | "level">>): void;
   api: GxTheme | null;
 }
-const ThemeCtx = createContext<Ctx>({ appearance: DEFAULT_APPEARANCE, tokens: SSR_TOKENS, ready: false, setMode: () => {}, choose: () => {}, saveCustom: () => {}, reset: () => {}, setFx: () => {}, api: null });
-
-const systemSide = () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const ThemeCtx = createContext<Ctx>({ appearance: DEFAULT_APPEARANCE, tokens: SSR_TOKENS, ready: false, choose: () => {}, saveCustom: () => {}, reset: () => {}, api: null });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<Appearance>(DEFAULT_APPEARANCE);
@@ -75,16 +68,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTokens(g.resolve(saved));
   }, []);
 
-  // Follow the device theme while the mode is System.
-  useEffect(() => {
-    const g = window.gxTheme;
-    if (!g || appearance.mode !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => setTokens(g.apply(appearance));
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [appearance]);
-
   const commit = useCallback((next: Appearance) => {
     setAppearance(next);
     const g = window.gxTheme;
@@ -93,28 +76,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTokens(g.apply(next));
   }, []);
 
-  /** Picking a preset saves it for its side and shows it, switching mode if System would hide it. */
-  const showSide = (a: Appearance, side: "dark" | "light"): Mode => (a.mode === "system" ? (systemSide() === side ? "system" : side) : side);
-
-  const setMode = useCallback((m: Mode) => commit({ ...appearance, mode: m }), [appearance, commit]);
-  const choose = useCallback((id: PresetId) => {
-    const side = DARK_PRESETS.includes(id) ? "dark" : "light";
-    commit({ ...appearance, [side]: id, mode: showSide(appearance, side) });
-  }, [appearance, commit]);
-  const saveCustom = useCallback((c: CustomColors) => {
-    const g = window.gxTheme;
-    if (!g) return;
-    const side = g.fromCustom(c).palette.kind;
-    commit({ ...appearance, custom: c, [side]: "custom", mode: showSide(appearance, side) });
-  }, [appearance, commit]);
+  const choose = useCallback((id: PresetId) => commit({ ...appearance, theme: id }), [appearance, commit]);
+  const saveCustom = useCallback((c: CustomColors) => commit({ theme: "custom", custom: c }), [commit]);
   const reset = useCallback(() => {
-    try { localStorage.removeItem(window.gxTheme?.KEY ?? "gx-appearance-v2"); } catch { /* storage blocked */ }
+    try { localStorage.removeItem(window.gxTheme?.KEY ?? "gx-appearance-v3"); } catch { /* storage blocked */ }
     setAppearance(DEFAULT_APPEARANCE);
     if (window.gxTheme) setTokens(window.gxTheme.apply(DEFAULT_APPEARANCE));
   }, []);
 
-  const setFx = useCallback((patch: Partial<Pick<Appearance, "fx" | "hue" | "level">>) => commit({ ...appearance, ...patch }), [appearance, commit]);
-  const value = useMemo<Ctx>(() => ({ appearance, tokens, ready: !!api, setMode, choose, saveCustom, reset, setFx, api }), [appearance, tokens, api, setMode, choose, saveCustom, reset, setFx]);
+  const value = useMemo<Ctx>(() => ({ appearance, tokens, ready: !!api, choose, saveCustom, reset, api }), [appearance, tokens, api, choose, saveCustom, reset]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
 

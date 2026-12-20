@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DzeMark } from "../components/Brand";
+import { BotAvatar } from "../components/Brand";
 import { useLang } from "../i18n/useLang";
 
 export const PEOPLE = ["Nika", "Luka", "Mariam", "Sandro", "Ana", "Giorgi"] as const;
@@ -25,7 +25,7 @@ export function BotMessage({ children, time = "12:04" }: { children: ReactNode; 
   const { t } = useLang();
   return (
     <article className="msg">
-      <span className="avatar avatar--bot" aria-hidden="true"><DzeMark size={26} /></span>
+      <BotAvatar size={40} className="avatar avatar--bot" />
       <div className="msg__main">
         <p className="msg__meta"><strong>Gagnidze</strong><span className="tag-bot tag-bot--sm">{t.demo.bot}</span><time>{time}</time></p>
         {children}

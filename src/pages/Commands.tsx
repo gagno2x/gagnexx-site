@@ -8,6 +8,13 @@ import type { Lang } from "../i18n/types";
 import { Layout } from "../components/Layout";
 import { Icon } from "../components/Icon";
 import { CopyButton } from "../components/CopyButton";
+import { INTENTS, REPLY, paramsOf } from "../data/commandDetails";
+
+const Q = {
+  ru: { what: "Что делает", who: "Кто запускает", params: "Что вводить", reply: "Что ответит бот", none: "Ничего, просто команда", user: "ПКМ по участнику → Приложения", message: "ПКМ по сообщению → Приложения", other: "Другое", anyone: "Любой участник" },
+  en: { what: "What it does", who: "Who can run it", params: "What to type", reply: "What the bot sends", none: "Nothing, just the command", user: "Right-click a member → Apps", message: "Right-click a message → Apps", other: "Other", anyone: "Any member" },
+};
+const PARAM: Record<string, { ru: string; en: string }> = { "@member": { ru: "участник (@упоминание)", en: "member (@mention)" }, number: { ru: "число", en: "number" } };
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/[/·_-]+/g, " ").replace(/\s+/g, " ").trim();
 const haystack = (c: Command, lang: Lang) => norm([c.name, c.desc[lang], moduleById[c.module].name[lang], c.keys?.[lang] ?? "", c.example ?? ""].join(" "));
@@ -84,7 +91,12 @@ export function Commands() {
         ) : groups.map(({ m, items }) => (
           <section key={m.id} className="cgroup" aria-labelledby={`cg-${m.id}`}>
             <h2 id={`cg-${m.id}`} className="cgroup__title"><Icon name={m.icon} size={20} /> {m.name[lang]} <span className="cgroup__n">{items.length}</span></h2>
-            <ul className="clist">{items.map((c) => <CommandRow key={c.id} c={c} lang={lang} />)}</ul>
+            {intentGroups(m.id, items, lang).map((g) => (
+              <div key={g.label} className="cintent">
+                <h3 className="cintent__title">{g.label}</h3>
+                <ul className="clist">{g.items.map((c) => <CommandRow key={c.id} c={c} lang={lang} />)}</ul>
+              </div>
+            ))}
           </section>
         ))}
         <p className="small muted"><Link to={to("/docs") + "#perms"}>{k.perms}</Link></p>
@@ -93,32 +105,48 @@ export function Commands() {
   );
 }
 
+/** Commands of a module grouped by what a person wants to do; anything unlisted falls into "Other". */
+function intentGroups(id: ModuleId, items: Command[], lang: Lang) {
+  const out: { label: string; items: Command[] }[] = [];
+  const used = new Set<string>();
+  for (const [label, ids] of INTENTS[id] ?? []) {
+    const list = items.filter((c) => ids.includes(c.id));
+    list.forEach((c) => used.add(c.id));
+    if (list.length) out.push({ label: label[lang], items: list });
+  }
+  const rest = items.filter((c) => !used.has(c.id));
+  if (rest.length) out.push({ label: Q[lang].other, items: rest });
+  return out;
+}
+
+/** A command card answers four questions: what it does, who can run it, what to type and what comes back. */
 function CommandRow({ c, lang }: { c: Command; lang: Lang }) {
   const { t } = useLang();
   const k = t.commands;
+  const x = Q[lang];
   const anchor = `cmd-${c.id}`;
-  const how = c.kind === "user" ? k.kindUser : c.kind === "message" ? k.kindMessage : null;
+  const params = paramsOf(c.example);
+  const how = c.kind === "user" ? x.user : c.kind === "message" ? x.message : null;
   return (
     <li className="crow" id={anchor}>
       <div className="crow__head">
-        <h3 className="crow__name">{c.kind === "slash" ? <code>{c.name}</code> : <span className="crow__ctx">{c.name}</span>}</h3>
-        <span className={`aud aud--${c.audience}`}>{k.roles[c.audience]}</span>
+        <h4 className="crow__name">{c.kind === "slash" ? <code>{c.name}</code> : <span className="crow__ctx">{c.name}</span>}</h4>
         <a className="crow__anchor" href={`#${anchor}`} aria-label={`${k.linkTo} ${c.name}`}><Icon name="link" size={16} /></a>
       </div>
-      <p className="crow__desc">{c.desc[lang]}</p>
-      {how && <p className="crow__how"><span className="chip">{how}</span></p>}
-      {(c.example || c.perm) && (
-        <div className="crow__meta">
+      <dl className="crow__qa">
+        <div><dt>{x.what}</dt><dd>{c.desc[lang]}</dd></div>
+        <div><dt>{x.who}</dt><dd><span className={`aud aud--${c.audience}`}>{k.roles[c.audience]}</span>{c.perm && <span className="crow__perm"> {c.perm[lang]}</span>}</dd></div>
+        <div><dt>{x.params}</dt><dd>
+          {how ? how : params.length ? <span className="crow__params">{params.map((p) => <code key={p} className="cmd">{PARAM[p]?.[lang] ?? p}</code>)}</span> : x.none}
           {c.example && (
-            <div className="example">
-              <span className="example__label">{k.example}</span>
+            <span className="example">
               <code className="example__code">{c.example}</code>
               <CopyButton text={c.example} />
-            </div>
+            </span>
           )}
-          {c.perm && <p className="crow__perm small"><Icon name="lock" size={14} /> {c.perm[lang]}</p>}
-        </div>
-      )}
+        </dd></div>
+        {REPLY[c.id] && <div><dt>{x.reply}</dt><dd>{REPLY[c.id]![lang]}</dd></div>}
+      </dl>
     </li>
   );
 }

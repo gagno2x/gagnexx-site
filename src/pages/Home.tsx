@@ -2,10 +2,9 @@ import { CopyButton } from "../components/CopyButton";
 import { Link } from "react-router";
 import { useLang } from "../i18n/useLang";
 import { InviteButton, Layout, useServerInvite } from "../components/Layout";
-import { Icon } from "../components/Icon";
 import { ProfileCard } from "../components/Profile";
 import { QuickDemo } from "../home/QuickDemo";
-import { Catalog } from "../home/Catalog";
+import { ModuleMap } from "../home/ModuleMap";
 import { site } from "../data/site";
 
 /** Hero with the bot's profile → quick demos → module catalog → get started. */
@@ -21,7 +20,7 @@ export function Home() {
             <p className="lead">{t.hero.lead}</p>
             <div className="hero__cta">
               <InviteButton size="lg" />
-                <Link className="btn btn--lg" to={to("/demo")}><Icon name="play" size={18} /> {t.hero.tryDemo}</Link>
+                <Link className="btn btn--lg" to={to("/demo")}>{t.hero.tryDemo}</Link>
             </div>
           </div>
           <ProfileCard />
@@ -44,14 +43,19 @@ export function Home() {
             <h2 id="modules-h">{t.catalog.title}</h2>
             <p className="lead">{t.catalog.lead}</p>
           </div>
-          <Catalog />
+          <ModuleMap />
         </div>
       </section>
 
       <section className="section" id="start" aria-labelledby="start-h">
         <div className="wrap">
           <div className="section-head"><h2 id="start-h">{t.connect.title}</h2></div>
-          {/* Three real steps, shown as the command list they are. */}
+          {/* Gagnidze's own banner on top, then the three real steps as the command list they are. */}
+          <div className="connect">
+          <picture className="connect__banner">
+            <source media="(max-width: 520px)" srcSet={`${import.meta.env.BASE_URL}img/banner-phone.jpg`} />
+            <img src={`${import.meta.env.BASE_URL}img/banner-full.jpg`} alt="" loading="lazy" decoding="async" />
+          </picture>
           <ol className="steps3">
             {t.connect.steps.map((s, i) => (
               <li key={s.t} className="steps3__row">
@@ -65,8 +69,9 @@ export function Home() {
             ))}
           </ol>
           <div className="connect__cta">
-            {invite && <a className="btn btn--lg" href={invite} target="_blank" rel="noopener noreferrer"><Icon name="server" size={18} /> {t.profile.joinServer(site.serverName)}</a>}
-            <Link className="btn btn--lg btn--quiet" to={to("/docs")}>{t.connect.docs}</Link>
+            {invite && <a className="btn" href={invite} target="_blank" rel="noopener noreferrer">{t.profile.joinServer(site.serverName)}</a>}
+            <Link className="btn btn--text" to={to("/docs")}>{t.connect.docs}</Link>
+          </div>
           </div>
           <p className="small muted">{t.connect.free}</p>
         </div>

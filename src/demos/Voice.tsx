@@ -17,15 +17,18 @@ export function VoiceDemo() {
   const [locked, setLocked] = useState(false);
   const [owner, setOwner] = useState(me);
   const [to, setTo] = useState(0);
-  const [edited, setEdited] = useState(false);
+  const [renamed, setRenamed] = useState(false);
+  const [limited, setLimited] = useState(false);
+  const [lockedOnce, setLockedOnce] = useState(false);
   const [last, setLast] = useState<string | null>(null);
   const mine = owner === me;
-  const step = !room ? 0 : !mine ? 3 : edited ? 2 : 1;
+  // create → rename → limit → lock → transfer
+  const step = !room ? 0 : !mine ? 5 : lockedOnce ? 4 : limited ? 3 : renamed ? 2 : 1;
 
   return (
     <Scenario steps={v.steps} current={step} controls={room ? (
       <div className="ctl-stack">
-        <form className="field" onSubmit={(e) => { e.preventDefault(); const n = draft.trim().slice(0, 40); if (n) { setName(n); setEdited(true); setLast(`/voice name ${n}`); } }}>
+        <form className="field" onSubmit={(e) => { e.preventDefault(); const n = draft.trim().slice(0, 40); if (n) { setName(n); setRenamed(true); setLast(`/voice name ${n}`); } }}>
           <label htmlFor="voice-name">{v.name}</label>
           <span className="row">
             <input id="voice-name" className="input" value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} disabled={!mine} />
@@ -33,8 +36,12 @@ export function VoiceDemo() {
           </span>
         </form>
         <Select id="voice-limit" label={v.limit} value={limit} options={[v.noLimit, "2", "4", "5", "10"]} disabled={!mine}
-          onChange={(i) => { setLimit(i); setEdited(true); setLast(`/voice limit ${LIMITS[i]}`); }} />
+          onChange={(i) => { setLimit(i); setLimited(true); setLast(i ? `/voice limit ${LIMITS[i]}` : "/voice limit 0"); }} />
         <Select id="voice-to" label={v.transferTo} value={to} options={FRIENDS} onChange={setTo} disabled={!mine} />
+        <p className={`control ${mine ? "" : "control--lost"}`} role="status">
+          <strong>{v.control(mine ? me : owner)}</strong>
+          {!mine && <span>{v.whyLocked(owner)}</span>}
+        </p>
       </div>
     ) : undefined}>
       <div className="voice-view">
@@ -60,7 +67,7 @@ export function VoiceDemo() {
                 {!mine && <p className="gxcard__result" role="status"><Icon name="check" size={16} /> {v.transferred(owner)}</p>}
               </GxCard>
               <DcButtons>
-                <button type="button" className="dcbtn" aria-pressed={locked} disabled={!mine} onClick={() => { setLocked((l) => !l); setEdited(true); setLast(locked ? "/voice unlock" : "/voice lock"); }}>
+                <button type="button" className="dcbtn" aria-pressed={locked} disabled={!mine} onClick={() => { setLocked((l) => !l); setLockedOnce(true); setLast(locked ? "/voice unlock" : "/voice lock"); }}>
                   <Icon name="lock" size={16} /> {locked ? v.unlock : v.lock}
                 </button>
                 <button type="button" className="dcbtn dcbtn--primary" disabled={!mine} onClick={() => { setOwner(FRIENDS[to]!); setLast(`/voice transfer @${FRIENDS[to]}`); }}>

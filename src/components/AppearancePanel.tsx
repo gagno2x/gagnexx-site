@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { useLang } from "../i18n/useLang";
-import { DARK_PRESETS, LIGHT_PRESETS, useTheme, type CustomColors, type Mode, type Palette, type PresetId } from "../theme/ThemeProvider";
+import { PRESET_IDS, useTheme, type CustomColors, type Palette, type PresetId } from "../theme/ThemeProvider";
 import { Icon } from "./Icon";
-import { DzeMark } from "./Brand";
+import { BotAvatar } from "./Brand";
 
 const FIELDS: (keyof CustomColors)[] = ["bg", "surface", "accent", "text"];
 const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
@@ -13,33 +13,14 @@ function vars(p: Palette, ink: string): CSSProperties {
 }
 const inkFor = (accent: string, contrast: (a: string, b: string) => number) => (contrast("#0B0C10", accent) >= contrast("#FFFFFF", accent) ? "#0B0C10" : "#FFFFFF");
 
-function MiniPreview({ p, ink, name, id }: { p: Palette; ink: string; name: string; id?: string }) {
-  return (
-    <span className={`pv ${id === "obsidian" ? "pv--obsidian" : ""}`} style={vars(p, ink)} aria-hidden="true">
-      <span className="pv__bar" />
-      <svg className="pv__shard" viewBox="0 0 100 70" preserveAspectRatio="xMaxYMid slice"><path d="M20 70C26 44 42 24 66 14L104 2V70Z" fill="#030405" /><path d="M40 70C48 52 62 42 82 38L104 36V70Z" fill="#111319" /><path d="M20 70C26 44 42 24 66 14L104 2" fill="none" stroke="#DCE2EC" strokeWidth="1.4" /><path d="M48 54C60 46 74 44 92 44" fill="none" stroke="#E2BC6A" strokeWidth="1" opacity="0.6" /></svg>
-      <span className="pv__card">
-        <span className="pv__name">{name}</span>
-        <span className="pv__line" />
-        <span className="pv__btn" />
-      </span>
-    </span>
-  );
-}
-
-const BG = {
-  ru: { title: "Фон", style: "Рисунок фона", fx: { none: "Без фона", flow: "Перелив", facets: "Грани" }, colors: "Цвета перелива",
-    hue: { theme: "Как тема", rainbow: "Радужный", magma: "Магма", ice: "Лёд", moss: "Мох" }, level: "Яркость", levels: ["Тихо", "Средне", "Ярко"] },
-  en: { title: "Background", style: "Background pattern", fx: { none: "None", flow: "Shimmer", facets: "Facets" }, colors: "Shimmer colours",
-    hue: { theme: "Match theme", rainbow: "Rainbow", magma: "Magma", ice: "Ice", moss: "Moss" }, level: "Strength", levels: ["Quiet", "Medium", "Bright"] },
-};
-
+/**
+ * Appearance: one tap on a palette changes background, panels, buttons, the map and the demos at once and saves it.
+ * Your own colours live behind a disclosure, with contrast checks before saving.
+ */
 export function AppearancePanel() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const a = t.appearance;
-  const b = BG[lang];
-  const { appearance, tokens, setMode, choose, saveCustom, reset, setFx, api } = useTheme();
-  const [tab, setTab] = useState<"presets" | "custom">(appearance.custom && tokens.id === "custom" ? "custom" : "presets");
+  const { appearance, tokens, choose, saveCustom, reset, api } = useTheme();
   const start: CustomColors = appearance.custom ?? { bg: tokens.bg, surface: tokens.surface, accent: tokens.accent, text: tokens.text };
   const [draft, setDraft] = useState<CustomColors>(start);
   const [raw, setRaw] = useState<CustomColors>(start);
@@ -47,10 +28,7 @@ export function AppearancePanel() {
   const id = useId();
 
   useEffect(() => { if (!saved) return; const x = setTimeout(() => setSaved(false), 1800); return () => clearTimeout(x); }, [saved]);
-
   const result = useMemo(() => (api && FIELDS.every((f) => isHex(draft[f])) ? api.fromCustom(draft) : null), [api, draft]);
-  const modes: { v: Mode }[] = [{ v: "system" }, { v: "light" }, { v: "dark" }];
-  const activeId = tokens.id;
 
   const setField = (f: keyof CustomColors, v: string) => {
     const next = v.startsWith("#") ? v : `#${v}`;
@@ -58,72 +36,27 @@ export function AppearancePanel() {
     if (isHex(next)) setDraft((d) => ({ ...d, [f]: next.toUpperCase() }));
   };
 
-  const presetCard = (pid: PresetId) => {
-    const p = api?.PRESETS[pid];
-    const on = activeId === pid;
-    return (
-      <button key={pid} type="button" role="radio" aria-checked={on} className="preset" onClick={() => choose(pid)}>
-        {p && api && <MiniPreview p={p} ink={inkFor(p.accent, api.contrast)} name={a.presets[pid]} id={pid} />}
-        <span className="preset__meta"><strong>{a.presets[pid]}</strong><span>{a.presetHint[pid]}</span></span>
-      </button>
-    );
-  };
-
   return (
     <div className="appearance">
-      <fieldset className="field-group">
-        <legend className="label">{a.mode}</legend>
-        <div className="seg seg--full" role="radiogroup" aria-label={a.mode}>
-          {modes.map((m) => (
-            <button key={m.v} type="button" role="radio" aria-checked={appearance.mode === m.v} onClick={() => setMode(m.v)}>
-              {a.modes[m.v]}
+      <div className="palettes" role="radiogroup" aria-label={a.palettes}>
+        {PRESET_IDS.map((pid: PresetId) => {
+          const p = api?.PRESETS[pid];
+          const on = appearance.theme === pid;
+          return (
+            <button key={pid} type="button" role="radio" aria-checked={on} className="palette" onClick={() => choose(pid)}>
+              <span className="palette__sw" aria-hidden="true">
+                {p && [p.bg, p.raised, p.accent].map((c, i) => <span key={i} style={{ background: c }} />)}
+              </span>
+              <span className="palette__txt"><strong>{a.presets[pid]}</strong><span>{a.presetHint[pid]}</span></span>
+              <span className="palette__mark" aria-hidden="true">{on && <Icon name="check" size={16} />}</span>
             </button>
-          ))}
-        </div>
-      </fieldset>
-
-      {/* Page background: pattern, shimmer colours and strength. */}
-      <fieldset className="field-group bgset">
-        <legend className="label">{b.title}</legend>
-        <div className="seg seg--full" role="radiogroup" aria-label={b.style}>
-          {(["none", "flow", "facets"] as const).map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={appearance.fx === v} onClick={() => setFx({ fx: v })}>{b.fx[v]}</button>
-          ))}
-        </div>
-        <p className="label bgset__sub" id={`${id}-hue`}>{b.colors}</p>
-        <div className="hues" role="radiogroup" aria-labelledby={`${id}-hue`}>
-          {(["theme", "rainbow", "magma", "ice", "moss"] as const).map((h) => {
-            const c = h === "theme" ? [tokens.accent, api?.mix(tokens.accent, "#F28C3A", 0.5) ?? tokens.accent, api?.mix(tokens.accent, "#3FBFA6", 0.55) ?? tokens.accent] : api?.HUES[h] ?? ["#888", "#888", "#888"];
-            return (
-              <button key={h} type="button" role="radio" className="hue" aria-checked={appearance.hue === h} disabled={appearance.fx === "none"} onClick={() => setFx({ hue: h })}>
-                <span className="hue__dot" style={{ background: `conic-gradient(${c[0]}, ${c[1]}, ${c[2]}, ${c[0]})` }} aria-hidden="true" />
-                <span>{b.hue[h]}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="label bgset__sub">{b.level}</p>
-        <div className="seg seg--full" role="radiogroup" aria-label={b.level}>
-          {([1, 2, 3] as const).map((v) => (
-            <button key={v} type="button" role="radio" aria-checked={appearance.level === v} disabled={appearance.fx === "none"} onClick={() => setFx({ level: v })}>{b.levels[v - 1]}</button>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="tabs" role="tablist" aria-label={a.title}>
-        <button type="button" role="tab" id={`${id}-tp`} aria-controls={`${id}-pp`} aria-selected={tab === "presets"} onClick={() => setTab("presets")}>{a.presetsTab}</button>
-        <button type="button" role="tab" id={`${id}-tc`} aria-controls={`${id}-pc`} aria-selected={tab === "custom"} onClick={() => setTab("custom")}>{a.customTab}</button>
+          );
+        })}
       </div>
 
-      {tab === "presets" ? (
-        <div role="tabpanel" id={`${id}-pp`} aria-labelledby={`${id}-tp`} className="appearance__panel">
-          <p className="label">{a.darkGroup}</p>
-          <div className="presets" role="radiogroup" aria-label={a.darkGroup}>{DARK_PRESETS.map(presetCard)}</div>
-          <p className="label">{a.lightGroup}</p>
-          <div className="presets" role="radiogroup" aria-label={a.lightGroup}>{LIGHT_PRESETS.map(presetCard)}</div>
-        </div>
-      ) : (
-        <div role="tabpanel" id={`${id}-pc`} aria-labelledby={`${id}-tc`} className="appearance__panel">
+      <details className="custom" open={appearance.theme === "custom" || undefined}>
+        <summary className="custom__sum">{a.customTab}{appearance.theme === "custom" && <span className="chip">{a.saved}</span>}</summary>
+        <div className="custom__body">
           <div className="custom-grid">
             {FIELDS.map((f) => (
               <div key={f} className="field">
@@ -143,7 +76,7 @@ export function AppearancePanel() {
               <p className="label">{a.preview}</p>
               <div className="live-preview" style={vars(result.palette, inkFor(result.palette.accent, api.contrast))}>
                 <div className="lp__card">
-                  <DzeMark size={36} />
+                  <BotAvatar size={36} />
                   <div>
                     <p className="lp__name">Gagnidze <span className="lp__tag">BOT</span></p>
                     <p className="lp__sub">{t.profile.server("Gagnex")}</p>
@@ -172,12 +105,11 @@ export function AppearancePanel() {
               </div>
             </>
           )}
+          <button type="button" className="btn btn--text btn--sm appearance__reset" onClick={reset}>
+            <Icon name="reset" size={16} /> {a.reset}
+          </button>
         </div>
-      )}
-
-      <button type="button" className="btn btn--quiet btn--sm appearance__reset" onClick={() => { reset(); setTab("presets"); }}>
-        <Icon name="reset" size={16} /> {a.reset}
-      </button>
+      </details>
     </div>
   );
 }
