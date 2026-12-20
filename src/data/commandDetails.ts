@@ -128,7 +128,7 @@ for (const id of ["hug", "kiss", "peck", "pat", "cuddle", "handhold", "highfive"
 /** Options typed after the command, read from the example: `prize:Nitro winners:1` → prize, winners; a mention → member. */
 export function paramsOf(example?: string): string[] {
   if (!example) return [];
-  const rest = example.replace(/^\/[\w-]+( [a-z]+)?/, "").trim();
+  const rest = example.replace(/^\/[\w-]+( [a-z]+(?![:\w]))?/, "").trim();
   const out: string[] = [];
   for (const tok of rest.split(/\s+/)) {
     if (!tok) continue;
