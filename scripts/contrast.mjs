@@ -17,6 +17,8 @@ for (const id of Object.keys(g.PRESETS)) {
     ["ink/accent", t.accentInk, t.accent, 4.5], ["accent/surface (indicator)", t.accent, t.surface, 3],
     ["edge/bg (border)", t.edge, t.bg, 3], ["edge/surface (border)", t.edge, t.surface, 3],
     ["accentLine/surface (selected)", t.accentLine, t.surface, 3],
+    ["focus/bg (focus ring)", t.focus, t.bg, 3], ["focus/surface (focus ring)", t.focus, t.surface, 3],
+    ["edge/raised (border)", t.edge, t.raised, 3], ["text2/hover", t.text2, t.hover, 4.5],
     ["ok/surface", t.okText, t.surface, 4.5], ["warn/surface", t.warnText, t.surface, 4.5], ["err/surface", t.errText, t.surface, 4.5],
   ];
   const bad = pairs.map(([n, a, b, min]) => [n, g.contrast(a, b), min]).filter(([, r, min]) => r < min);

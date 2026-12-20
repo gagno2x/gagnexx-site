@@ -9,12 +9,13 @@
   var KEY = "gx-appearance-v2";
   // bg, surface, raised, line (decorative), edge (meaningful border, 3:1), text, text2, accent + states.
   var PRESETS = {
-    obsidian: { kind: "dark", bg: "#090A0D", surface: "#14161B", raised: "#1D2028", line: "#272B34", edge: "#626A7B", text: "#F0F2F5", text2: "#ADB3C0", accent: "#A99BEB", ok: "#5BCB98", warn: "#E6BA52", err: "#F27C86", sheen: "#C9CFDA", depth: "0 1px 0 rgb(255 255 255 / 0.07) inset, 0 18px 40px -18px rgb(0 0 0 / 0.9)" },
-    dark: { kind: "dark", bg: "#16171C", surface: "#1E2027", raised: "#272A33", line: "#33363F", edge: "#666A78", text: "#F2F1F5", text2: "#ABADBA", accent: "#B39BFF", ok: "#4CC38A", warn: "#E8B341", err: "#F26D78", sheen: "#8C8FA0", depth: "0 12px 28px -16px rgb(0 0 0 / 0.7)" },
+    // Obsidian: black volcanic glass. Near-black neutral page, cold silver rims on raised panels, lavender for choice and action.
+    obsidian: { kind: "dark", bg: "#090A0D", surface: "#13151A", raised: "#1B1E25", hoverC: "#252A34", line: "#303540", edge: "#707B8D", text: "#F2F4F8", text2: "#ADB5C2", accent: "#B7A8F1", ink: "#171124", focus: "#D0C4FF", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#DCE2EC", rim: "#7E889A", depth: "0 1px 0 rgb(220 226 236 / 0.10) inset, 0 20px 44px -20px rgb(0 0 0 / 0.95)" },
+    dark: { kind: "dark", bg: "#16171C", surface: "#1E2027", raised: "#272A33", line: "#33363F", edge: "#767B8A", text: "#F2F1F5", text2: "#ABADBA", accent: "#B39BFF", ok: "#4CC38A", warn: "#E8B341", err: "#F26D78", sheen: "#8C8FA0", depth: "0 12px 28px -16px rgb(0 0 0 / 0.7)" },
     arctic: { kind: "dark", bg: "#0D1520", surface: "#15202E", raised: "#1E2B3C", line: "#2A394C", edge: "#5E7591", text: "#EAF1F8", text2: "#A9B8CA", accent: "#7CC4F2", ok: "#5CCBA0", warn: "#E9C062", err: "#F48A92", sheen: "#BFD8EE", depth: "0 1px 0 rgb(200 225 255 / 0.06) inset, 0 16px 34px -18px rgb(0 8 20 / 0.85)" },
-    ember: { kind: "dark", bg: "#14100E", surface: "#1E1815", raised: "#29211C", line: "#3A2F28", edge: "#7A6352", text: "#F6EFE9", text2: "#C4B4A7", accent: "#E79E62", ok: "#7FCB8E", warn: "#E9C15A", err: "#F2827A", sheen: "#E8B58C", depth: "0 1px 0 rgb(255 210 170 / 0.06) inset, 0 16px 34px -18px rgb(10 4 0 / 0.85)" },
-    forest: { kind: "dark", bg: "#0B130F", surface: "#121E18", raised: "#1A2A21", line: "#253B2F", edge: "#52775F", text: "#ECF4EF", text2: "#AABEB1", accent: "#82D6A3", ok: "#82D6A3", warn: "#E3C25F", err: "#F08A84", sheen: "#B9DEC6", depth: "0 1px 0 rgb(200 255 220 / 0.05) inset, 0 16px 34px -18px rgb(0 8 4 / 0.85)" },
-    pearl: { kind: "light", bg: "#F5F6F8", surface: "#FFFFFF", raised: "#EDEFF3", line: "#DFE2E8", edge: "#848B9A", text: "#13151A", text2: "#4D5462", accent: "#5B45C9", ok: "#1D7A4D", warn: "#8A5900", err: "#B42318", sheen: "#FFFFFF", depth: "0 1px 2px rgb(20 24 36 / 0.06), 0 10px 24px -16px rgb(20 24 36 / 0.25)" },
+    ember: { kind: "dark", bg: "#14100E", surface: "#1E1815", raised: "#29211C", line: "#3A2F28", edge: "#8C7564", text: "#F6EFE9", text2: "#C4B4A7", accent: "#E79E62", ok: "#7FCB8E", warn: "#E9C15A", err: "#F2827A", sheen: "#E8B58C", depth: "0 1px 0 rgb(255 210 170 / 0.06) inset, 0 16px 34px -18px rgb(10 4 0 / 0.85)" },
+    forest: { kind: "dark", bg: "#0B130F", surface: "#121E18", raised: "#1A2A21", line: "#253B2F", edge: "#5F8771", text: "#ECF4EF", text2: "#AABEB1", accent: "#82D6A3", ok: "#82D6A3", warn: "#E3C25F", err: "#F08A84", sheen: "#B9DEC6", depth: "0 1px 0 rgb(200 255 220 / 0.05) inset, 0 16px 34px -18px rgb(0 8 4 / 0.85)" },
+    pearl: { kind: "light", bg: "#F5F6F8", surface: "#FFFFFF", raised: "#EDEFF3", line: "#DFE2E8", edge: "#7A8191", text: "#13151A", text2: "#4D5462", accent: "#5B45C9", ok: "#1D7A4D", warn: "#8A5900", err: "#B42318", sheen: "#FFFFFF", depth: "0 1px 2px rgb(20 24 36 / 0.06), 0 10px 24px -16px rgb(20 24 36 / 0.25)" },
     light: { kind: "light", bg: "#F7F4EF", surface: "#FFFDFA", raised: "#EFEBE4", line: "#DDD7CD", edge: "#8C857A", text: "#1A1922", text2: "#55535F", accent: "#5B3FD1", ok: "#1E7A4C", warn: "#8A5A00", err: "#B3261E", sheen: "#FFFFFF", depth: "0 1px 0 rgb(255 255 255 / 0.9) inset, 0 14px 30px -18px rgb(40 30 20 / 0.35)" },
   };
   var DEFAULTS = { mode: "system", dark: "obsidian", light: "pearl", custom: null };
@@ -95,12 +96,14 @@
     var bgs = [p.bg, p.surface, p.raised];
     return Object.assign({}, p, {
       id: id, side: side,
-      accentInk: ink(p.accent),
+      accentInk: p.ink && contrast(p.ink, p.accent) >= 4.5 ? p.ink : ink(p.accent),
+      focus: p.focus || reach(p.accent, [p.bg, p.surface], 3, p.text),
+      rim: p.rim || p.line,
       accentText: reach(p.accent, bgs, 4.5, p.text),
       accentSoft: mix(p.surface, p.accent, p.kind === "dark" ? 0.18 : 0.1),
       accentLine: reach(mix(p.line, p.accent, 0.6), [p.bg, p.surface], 3, p.accent),
       okText: reach(p.ok, bgs, 4.5, p.text), warnText: reach(p.warn, bgs, 4.5, p.text), errText: reach(p.err, bgs, 4.5, p.text),
-      hover: mix(p.raised, p.text, 0.06),
+      hover: p.hoverC || mix(p.raised, p.text, 0.06),
     });
   }
 
@@ -112,7 +115,7 @@
     r.style.colorScheme = t.kind;
     var map = { bg: t.bg, surface: t.surface, raised: t.raised, line: t.line, edge: t.edge, text: t.text, text2: t.text2,
       accent: t.accent, "accent-ink": t.accentInk, "accent-text": t.accentText, "accent-soft": t.accentSoft, "accent-line": t.accentLine,
-      ok: t.okText, warn: t.warnText, err: t.errText, "ok-fill": t.ok, sheen: t.sheen, hover: t.hover, depth: t.depth };
+      ok: t.okText, warn: t.warnText, err: t.errText, "ok-fill": t.ok, sheen: t.sheen, hover: t.hover, depth: t.depth, focus: t.focus, rim: t.rim };
     for (var k in map) r.style.setProperty("--" + k, map[k]);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t.bg);

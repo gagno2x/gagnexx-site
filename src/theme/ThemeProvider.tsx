@@ -10,7 +10,7 @@ export interface Palette {
 }
 export interface Tokens extends Palette {
   id: PresetId | "custom"; side: "dark" | "light";
-  accentInk: string; accentText: string; accentSoft: string; accentLine: string; okText: string; warnText: string; errText: string; hover: string;
+  accentInk: string; accentText: string; accentSoft: string; accentLine: string; okText: string; warnText: string; errText: string; hover: string; focus: string; rim: string;
 }
 export interface ContrastCheck { id: "textBg" | "textSurface" | "accentBg" | "accentSurface" | "inkAccent"; ratio: number; min: number; ok: boolean }
 export interface CustomResult { palette: Palette; checks: ContrastCheck[]; ok: boolean; safeText: string | null }
@@ -36,9 +36,9 @@ export const DEFAULT_APPEARANCE: Appearance = { mode: "system", dark: "obsidian"
 
 /** Used during prerender, before theme.js runs in the browser (Obsidian). */
 const SSR_TOKENS: Tokens = {
-  kind: "dark", id: "obsidian", side: "dark", bg: "#090A0D", surface: "#14161B", raised: "#1D2028", line: "#272B34", edge: "#626A7B",
-  text: "#F0F2F5", text2: "#ADB3C0", accent: "#A99BEB", ok: "#5BCB98", warn: "#E6BA52", err: "#F27C86", sheen: "#C9CFDA", depth: "",
-  accentInk: "#0B0C10", accentText: "#A99BEB", accentSoft: "#2B2C3D", accentLine: "#7A71AE", okText: "#5BCB98", warnText: "#E6BA52", errText: "#F27C86", hover: "#2A2D35",
+  kind: "dark", id: "obsidian", side: "dark", bg: "#090A0D", surface: "#13151A", raised: "#1B1E25", line: "#303540", edge: "#707B8D",
+  text: "#F2F4F8", text2: "#ADB5C2", accent: "#B7A8F1", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#DCE2EC", depth: "",
+  accentInk: "#171124", accentText: "#B7A8F1", accentSoft: "#2C2A3E", accentLine: "#8A80B8", okText: "#8DD6AF", warnText: "#F0C481", errText: "#F2A2A7", hover: "#252A34", focus: "#D0C4FF", rim: "#7E889A",
 };
 
 interface Ctx {

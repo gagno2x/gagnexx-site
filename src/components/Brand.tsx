@@ -24,22 +24,47 @@ export function DzeAvatar({ size = 72, label }: { size?: number; label: string }
 }
 
 /**
- * Banner: a slice of volcanic glass. Layered facets in the theme's dark tones and one thin sheen line.
- * Flat fills only; the shape of the facets gives the depth.
+ * Banner: black obsidian in a studio. A large fragment on the right runs off the frame, with smooth conchoidal
+ * fracture arcs and a thin silver highlight along its top edge; the light comes from one cold side source.
+ * The left side stays calm and dark for the DZE letters. Flat fills plus a few translucent glints, no gradients.
+ * Two crops: wide for cards above 380 px, narrow so the highlight and the fragment stay visible at 280–350 px.
  */
+function Fragment({ w, h }: { w: number; h: number }) {
+  // The fragment lives in the right part of the crop; P maps (0..1, 0..1) into it so both crops keep the whole shape.
+  const L = w * (w < 400 ? 0.42 : 0.5), R = w + 12;
+  const P = (x: number, y: number) => `${(L + (R - L) * x).toFixed(1)} ${(h * y).toFixed(1)}`;
+  const top = `M${P(0, 1.02)} C ${P(0.1, 0.62)}, ${P(0.3, 0.3)}, ${P(0.55, 0.18)} C ${P(0.72, 0.1)}, ${P(0.88, 0.05)}, ${P(1, 0.03)}`;
+  const facet = `M${P(0.2, 1.02)} C ${P(0.3, 0.72)}, ${P(0.48, 0.52)}, ${P(0.7, 0.46)} C ${P(0.84, 0.42)}, ${P(0.94, 0.42)}, ${P(1, 0.43)}`;
+  const low = `M${P(0.5, 1.02)} C ${P(0.6, 0.84)}, ${P(0.8, 0.74)}, ${P(1, 0.72)}`;
+  return (
+    <>
+      <path d={`${top} L ${P(1, 1.02)} Z`} fill="var(--bn-frag)" />
+      <path d={`${facet} L ${P(1, 1.02)} Z`} fill="var(--bn-facet)" />
+      <path d={`${low} L ${P(1, 1.02)} Z`} fill="var(--bn-frag)" />
+      {/* Conchoidal fracture arcs. */}
+      <path d={facet} fill="none" stroke="var(--bn-arc)" strokeWidth="0.9" opacity="0.6" />
+      <path d={low} fill="none" stroke="var(--bn-arc)" strokeWidth="0.8" opacity="0.45" />
+      <path d={`M${P(0.42, 0.34)} C ${P(0.55, 0.42)}, ${P(0.7, 0.4)}, ${P(0.84, 0.3)}`} fill="none" stroke="var(--bn-arc)" strokeWidth="0.8" opacity="0.4" />
+      {/* Cool lavender reflection on the lit face. */}
+      <path d={`M${P(0.36, 0.78)} C ${P(0.5, 0.6)}, ${P(0.7, 0.54)}, ${P(0.9, 0.55)} C ${P(0.74, 0.66)}, ${P(0.56, 0.76)}, ${P(0.36, 0.78)} Z`} fill="var(--bn-glint)" opacity="var(--bn-glint-op)" />
+      {/* Silver highlight along the top edge, brightest where the cold light hits. */}
+      <path d={top} fill="none" stroke="var(--bn-arc)" strokeWidth="1.2" />
+      <path d={`M${P(0.24, 0.42)} C ${P(0.34, 0.3)}, ${P(0.44, 0.23)}, ${P(0.58, 0.17)}`} fill="none" stroke="var(--sheen)" strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
+
 export function Banner({ className }: { className?: string }) {
   return (
-    <svg className={`banner ${className ?? ""}`} viewBox="0 0 600 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <rect width="600" height="200" fill="var(--bn-0)" />
-      <path d="M0 200V96l120-52 96 40 132-70 120 46L600 18v182z" fill="var(--bn-1)" />
-      <path d="M0 200v-58l150-46 108 58 128-84 110 66 104-40v104z" fill="var(--bn-2)" />
-      <path d="M120 44l96 40-56 70-90-58z" fill="var(--bn-3)" />
-      <path d="M348 14l120 46-82 50-38-48z" fill="var(--bn-3)" />
-      <path d="M386 110l110 66-152 24z" fill="var(--bn-1)" />
-      <path d="M0 96l120-52 96 40 132-70 120 46L600 18" fill="none" stroke="var(--sheen)" strokeWidth="1.2" opacity="0.85" />
-      <path d="M216 84l-56 70M348 14l38 48 82-2" fill="none" stroke="var(--sheen)" strokeWidth="0.7" opacity="0.45" />
-      <path d="M430 46c38 10 82 6 120-14" fill="none" stroke="var(--sheen)" strokeWidth="2.2" strokeLinecap="round" opacity="0.9" />
-      <text x="560" y="132" textAnchor="end" fontFamily="Manrope, system-ui, sans-serif" fontWeight="800" fontSize="64" letterSpacing="2" fill="none" stroke="var(--sheen)" strokeWidth="1" opacity="0.35">DZE</text>
-    </svg>
+    <span className={`banner ${className ?? ""}`} aria-hidden="true">
+      {([["wide", 600, 200], ["narrow", 340, 112]] as const).map(([k, w, h]) => (
+        <svg key={k} className={`banner__svg banner--${k}`} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMaxYMid slice" focusable="false">
+          <rect width={w} height={h} fill="var(--bn-0)" />
+          <path d={`M0 ${h * 0.74} C ${w * 0.16} ${h * 0.68}, ${w * 0.3} ${h * 0.78}, ${w * 0.44} ${h} L0 ${h} Z`} fill="var(--bn-low)" />
+          <Fragment w={w} h={h} />
+          <text x="22" y={k === "wide" ? 44 : 36} fontFamily="Manrope, system-ui, sans-serif" fontWeight="800" fontSize={k === "wide" ? 24 : 20} letterSpacing="3" fill="var(--bn-mark)">DZE</text>
+        </svg>
+      ))}
+    </span>
   );
 }

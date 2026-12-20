@@ -7,6 +7,8 @@ import { useTheme } from "../theme/ThemeProvider";
 import { Icon } from "../components/Icon";
 import { Graph2D } from "../graph/Graph2D";
 import { ModuleDetails } from "./ModuleDetails";
+import { CopyButton } from "../components/CopyButton";
+import { Sheet } from "../components/Sheet";
 
 // three.js loads only after an explicit "Start 3D".
 const Scene3D = lazy(() => import("../graph/Scene3D"));
@@ -37,6 +39,9 @@ export function Catalog() {
   const [reduced, setReduced] = useState(false);
   const [inView, setInView] = useState(true);
   const [yawStep, setYawStep] = useState(0);
+  const [sheet, setSheet] = useState(false);
+  // 3D starts only on an explicit click; the button shows loading while three.js arrives.
+  const [start3d, setStart3d] = useState<"idle" | "loading" | "ready">("idle");
   const stage = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -51,12 +56,16 @@ export function Catalog() {
   }, []);
   // Narrow screens always get the list.
   useEffect(() => { if (!wide) setView("list"); }, [wide]);
-  // Deep link: /?module=tickets opens that module.
+  // Deep link: /?module=tickets selects that module and shows its card.
   useEffect(() => {
     const v = params.get("module");
     if (isModule(v)) { setSelected(v); document.getElementById(`mod-${v}`)?.scrollIntoView({ block: "center" }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const begin3d = () => {
+    setStart3d("loading");
+    import("../graph/Scene3D").then(() => setStart3d("ready"), () => { setLost(true); setStart3d("idle"); setView("map2d"); });
+  };
   // Stop drawing the 3D scene while it is off screen.
   useEffect(() => {
     const el = stage.current;
@@ -106,20 +115,21 @@ export function Catalog() {
         found.length === 0 ? (
           <div className="empty"><p>{c.empty}</p><button type="button" className="btn btn--sm" onClick={() => setQ("")}>{c.clear}</button></div>
         ) : (
-          <ul className="mlist">
+          <ul className="mcards">
             {found.map((m) => {
-              const open = selected === m.id;
+              const on = selected === m.id;
+              const ex = commands.filter((x) => x.module === m.id && x.example).slice(0, 2);
               return (
-                <li key={m.id} id={`mod-${m.id}`} className={`mrow ${open ? "is-open" : ""}`}>
-                  <h3 className="mrow__h">
-                    <button type="button" className="mrow__btn" aria-expanded={open} aria-controls={`mod-panel-${m.id}`} onClick={() => select(open ? null : m.id)}>
-                      <span className="mrow__icon"><Icon name={m.icon} size={20} /></span>
-                      <span className="mrow__text"><span className="mrow__name">{m.name[lang]}</span><span className="mrow__sub">{c.forWhom[m.forWhom]}</span></span>
-                      <Icon name="chevron" className="mrow__chev" size={18} />
-                    </button>
-                  </h3>
-                  <div id={`mod-panel-${m.id}`} className="mrow__panel" hidden={!open}>
-                    {open && <ModuleDetails id={m.id} />}
+                <li key={m.id} id={`mod-${m.id}`} className={`mcard ${on ? "is-selected" : ""}`}>
+                  <h3 className="mcard__head"><span className="mrow__icon"><Icon name={m.icon} size={20} /></span><span className="mcard__name">{m.name[lang]}</span></h3>
+                  {on && <span className="mcard__mark" aria-hidden="true">✓</span>}
+                  <p className="mcard__tag">{m.tagline[lang]}</p>
+                  <ul className="mcard__cmds" aria-label={c.commands}>
+                    {ex.map((x) => <li key={x.id}><code>{x.example}</code><CopyButton text={x.example!} /></li>)}
+                  </ul>
+                  <div className="mcard__foot">
+                    <span className="small muted">{c.forWhom[m.forWhom]}</span>
+                    <button type="button" className="btn btn--sm" aria-haspopup="dialog" aria-pressed={on} onClick={() => { select(m.id); setSheet(true); }}>{t.common.details}</button>
                   </div>
                 </li>
               );
@@ -135,6 +145,11 @@ export function Catalog() {
           }} tabIndex={view === "map3d" ? 0 : -1} aria-label={view === "map3d" ? c.sceneLabel : undefined}>
             {view === "map2d" || !can3d ? (
               <Graph2D selected={selected} onSelect={(m) => select(m)} />
+            ) : start3d !== "ready" ? (
+              <div className="mapview__start">
+                <p className="muted">{c.mapHint}</p>
+                <button type="button" className="btn btn--primary" aria-busy={start3d === "loading"} onClick={begin3d}><span><Icon name="cube" size={18} /> {c.start3d}</span></button>
+              </div>
             ) : (
               <Suspense fallback={<p className="mapview__loading" role="status">{c.loading3d}</p>}>
                 <Scene3D selected={selected} onSelect={(m) => select(m)} onLost={() => { setLost(true); setView("map2d"); }} tokens={tokens} reduced={reduced} active={inView} yawStep={yawStep} />
@@ -155,6 +170,9 @@ export function Catalog() {
           </aside>
         </div>
       )}
+      <Sheet open={sheet && view === "list" && !!selected} onClose={() => setSheet(false)} title={selected ? moduleById[selected].name[lang] : ""}>
+        {selected && <ModuleDetails id={selected} headingLevel={2} />}
+      </Sheet>
     </div>
   );
 }

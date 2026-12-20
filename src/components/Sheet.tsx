@@ -44,6 +44,10 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
+    // Lift the sheet above the on-screen keyboard.
+    const vv = window.visualViewport;
+    const onVv = () => { if (vv) document.documentElement.style.setProperty("--kb", `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`); };
+    vv?.addEventListener("resize", onVv); vv?.addEventListener("scroll", onVv); onVv();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -51,6 +55,8 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("popstate", onPop);
       document.body.style.overflow = prevOverflow;
+      vv?.removeEventListener("resize", onVv); vv?.removeEventListener("scroll", onVv);
+      document.documentElement.style.removeProperty("--kb");
       if (current === close) current = null;
       // Drop our history entry if the sheet closed some other way.
       if (!poppedByUs && history.state?.gxSheet === id) history.back();

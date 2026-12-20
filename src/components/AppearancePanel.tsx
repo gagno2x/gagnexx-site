@@ -13,10 +13,11 @@ function vars(p: Palette, ink: string): CSSProperties {
 }
 const inkFor = (accent: string, contrast: (a: string, b: string) => number) => (contrast("#0B0C10", accent) >= contrast("#FFFFFF", accent) ? "#0B0C10" : "#FFFFFF");
 
-function MiniPreview({ p, ink, name }: { p: Palette; ink: string; name: string }) {
+function MiniPreview({ p, ink, name, id }: { p: Palette; ink: string; name: string; id?: string }) {
   return (
-    <span className="pv" style={vars(p, ink)} aria-hidden="true">
+    <span className={`pv ${id === "obsidian" ? "pv--obsidian" : ""}`} style={vars(p, ink)} aria-hidden="true">
       <span className="pv__bar" />
+      <svg className="pv__shard" viewBox="0 0 100 70" preserveAspectRatio="xMaxYMid slice"><path d="M20 70C26 44 42 24 66 14L104 2V70Z" fill="#030405" /><path d="M40 70C48 52 62 42 82 38L104 36V70Z" fill="#111319" /><path d="M20 70C26 44 42 24 66 14L104 2" fill="none" stroke="#DCE2EC" strokeWidth="1.4" /><path d="M48 54C60 46 74 44 92 44" fill="none" stroke="#B7A8F1" strokeWidth="1" opacity="0.6" /></svg>
       <span className="pv__card">
         <span className="pv__name">{name}</span>
         <span className="pv__line" />
@@ -40,7 +41,7 @@ export function AppearancePanel() {
   useEffect(() => { if (!saved) return; const x = setTimeout(() => setSaved(false), 1800); return () => clearTimeout(x); }, [saved]);
 
   const result = useMemo(() => (api && FIELDS.every((f) => isHex(draft[f])) ? api.fromCustom(draft) : null), [api, draft]);
-  const modes: { v: Mode; icon: "monitor" | "sun" | "moon" }[] = [{ v: "system", icon: "monitor" }, { v: "light", icon: "sun" }, { v: "dark", icon: "moon" }];
+  const modes: { v: Mode }[] = [{ v: "system" }, { v: "light" }, { v: "dark" }];
   const activeId = tokens.id;
 
   const setField = (f: keyof CustomColors, v: string) => {
@@ -54,7 +55,7 @@ export function AppearancePanel() {
     const on = activeId === pid;
     return (
       <button key={pid} type="button" role="radio" aria-checked={on} className="preset" onClick={() => choose(pid)}>
-        {p && api && <MiniPreview p={p} ink={inkFor(p.accent, api.contrast)} name={a.presets[pid]} />}
+        {p && api && <MiniPreview p={p} ink={inkFor(p.accent, api.contrast)} name={a.presets[pid]} id={pid} />}
         <span className="preset__meta"><strong>{a.presets[pid]}</strong><span>{a.presetHint[pid]}</span></span>
       </button>
     );
@@ -67,7 +68,7 @@ export function AppearancePanel() {
         <div className="seg seg--full" role="radiogroup" aria-label={a.mode}>
           {modes.map((m) => (
             <button key={m.v} type="button" role="radio" aria-checked={appearance.mode === m.v} onClick={() => setMode(m.v)}>
-              <Icon name={m.icon} size={18} /> {a.modes[m.v]}
+              {a.modes[m.v]}
             </button>
           ))}
         </div>

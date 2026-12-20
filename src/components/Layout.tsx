@@ -28,13 +28,8 @@ export function useServerInvite() {
 
 function LangSwitch() {
   const { lang, t, switchTo } = useLang();
-  const other = lang === "ru" ? "en" : "ru";
   return (
     <>
-    {/* Narrow phones: one button to the other language, so the header fits 320 px. */}
-    <Link to={switchTo(other)} replace preventScrollReset className="btn btn--icon lang-compact" lang={other} hrefLang={other} aria-label={`${t.lang.label}: ${t.lang[other]}`}>
-      {other.toUpperCase()}
-    </Link>
     <div className="seg seg--lang" role="group" aria-label={t.lang.label}>
       {(["ru", "en"] as const).map((l) => (
         <Link key={l} to={switchTo(l)} replace preventScrollReset className="seg__link" aria-current={lang === l ? "true" : undefined} lang={l} hrefLang={l} aria-label={t.lang[l]}>
@@ -99,6 +94,8 @@ export function Layout({ page, children }: { page: PageKey; children: ReactNode 
           </Link>
           <nav className={`nav ${menu ? "is-open" : ""}`} aria-label={t.nav.main} id="site-nav">
             {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className="nav__link">{n.label}</NavLink>)}
+            {/* On phones the language switch lives in the menu, so the name and buttons keep their room. */}
+            <div className="nav__lang"><span className="label">{t.lang.label}</span><LangSwitch /></div>
           </nav>
           <div className="topbar__tools">
             <LangSwitch />
