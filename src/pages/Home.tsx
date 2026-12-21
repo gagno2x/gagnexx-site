@@ -4,30 +4,44 @@ import { useLang } from "../i18n/useLang";
 import { InviteButton, Layout, useServerInvite } from "../components/Layout";
 import { ProfileCard } from "../components/Profile";
 import { QuickDemo } from "../home/QuickDemo";
-import { ModuleMap } from "../home/ModuleMap";
-import { HeroArt } from "../home/HeroArt";
 import { CommandCatalog } from "../home/CommandCatalog";
+import { Graph } from "../home/Graph";
+import { Tree } from "../home/Tree";
+import { useSearchParams } from "react-router";
+import { moduleById, type ModuleId } from "../data/modules";
 import { site } from "../data/site";
 import { Icon } from "../components/Icon";
 
-/** Hero with the bot's profile → quick demos → module catalog → get started. */
+/** Hero with the module graph → command catalog → quick demos → get started (with the bot's profile and banner). */
 export function Home() {
   const { t, to } = useLang();
   const invite = useServerInvite();
+  const [params] = useSearchParams();
+  const q = params.get("module");
+  const initial: ModuleId | null = q && q in moduleById ? (q as ModuleId) : null;
   return (
     <Layout page="home">
       <section className="hero">
         <div className="wrap hero__in">
           <div className="hero__copy">
             <h1 className="hero__title">{t.hero.title.split(/(?<=\.) /).map((part) => <span key={part}>{part}</span>)}</h1>
+            <div className="hero__aside">
             <p className="hero__sub">{t.hero.sub}</p>
             <p className="lead hero__lead">{t.hero.lead}</p>
             <div className="hero__cta">
               <InviteButton size="lg" />
-                <Link className="btn btn--lg btn--demo" to={to("/demo")}><Icon name="play" size={16} /> {t.hero.tryDemo}</Link>
+              <Link className="btn btn--lg btn--demo" to={to("/demo")}><Icon name="play" size={16} /> {t.hero.tryDemo}</Link>
+            </div>
             </div>
           </div>
-          <HeroArt><ProfileCard /></HeroArt>
+          <div className="hero__graph" id="modules" aria-labelledby="modules-h">
+            <h2 id="modules-h" className="sr-only">{t.catalog.title}</h2>
+            <div className="only-fine"><Graph initial={initial} /></div>
+            <div className="only-touch">
+              <p className="hero__treehead"><strong>{t.catalog.title}</strong> <span className="muted small">{t.catalog.lead}</span></p>
+              <Tree initial={initial} />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -45,25 +59,13 @@ export function Home() {
         </div>
       </section>
 
-      <section className="section" id="modules" aria-labelledby="modules-h">
-        <div className="wrap">
-          <div className="section-head">
-            <h2 id="modules-h">{t.catalog.title}</h2>
-            <p className="lead">{t.catalog.lead}</p>
-          </div>
-          <ModuleMap />
-        </div>
-      </section>
 
       <section className="section" id="start" aria-labelledby="start-h">
         <div className="wrap">
           <div className="section-head"><h2 id="start-h">{t.connect.title}</h2></div>
-          {/* Gagnidze's own banner on top, then the three real steps as the command list they are. */}
+          {/* Gagnidze's own profile card (banner + avatar), then the three real steps as the command list they are. */}
           <div className="connect">
-          <picture className="connect__banner">
-            <source media="(max-width: 520px)" srcSet={`${import.meta.env.BASE_URL}img/banner-phone.jpg`} />
-            <img src={`${import.meta.env.BASE_URL}img/banner-full.jpg`} alt="" loading="lazy" decoding="async" />
-          </picture>
+          <ProfileCard />
           <ol className="steps3">
             {t.connect.steps.map((s, i) => (
               <li key={s.t} className="steps3__row">

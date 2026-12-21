@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { invitePermissions, site } from "../data/site";
+import { useBackdropFocus } from "../components/Backdrop";
 import { useLang } from "../i18n/useLang";
 import { InviteButton, Layout, useServerInvite } from "../components/Layout";
 import { CopyButton } from "../components/CopyButton";
@@ -14,6 +16,28 @@ export function Docs() {
   const d = t.docs;
   const invite = useServerInvite();
   const toc = [["quick", d.quick], ["perms", d.perms], ["setup", d.setup], ["selfhost", d.selfhost], ["release", d.release], ["faq", d.faq], ["links", d.links]] as const;
+  const [cur, setCur] = useState<string>("quick");
+  const setFocus = useBackdropFocus();
+  const tocRef = useRef<HTMLElement>(null);
+  // The section nearest the top of the viewport is "current"; the TOC and the backdrop band follow it.
+  useEffect(() => {
+    const ids = toc.map(([id]) => id);
+    const pick = () => {
+      let best = ids[0]!;
+      for (const id of ids) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.3) best = id; }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) best = ids[ids.length - 1]!;
+      setCur(best);
+      const a = tocRef.current?.querySelector<HTMLElement>(`a[href="#${best}"]`);
+      const r = a?.getBoundingClientRect();
+      setFocus(r && r.width ? r.top + r.height / 2 : null);
+    };
+    let raf = 0;
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(pick); };
+    pick();
+    window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); setFocus(null); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setFocus]);
   const links: { label: string; url: string | null }[] = [
     { label: d.server(site.serverName), url: invite },
     { label: d.profile, url: site.botProfileUrl },
@@ -28,9 +52,12 @@ export function Docs() {
       <div className="wrap page docs">
         <header className="page__head"><h1>{d.title}</h1></header>
         <div className="docs__grid">
-          <nav className="docs__toc" aria-label={d.toc}>
+          <nav className="docs__toc" aria-label={d.toc} ref={tocRef}>
             <p className="label">{d.toc}</p>
-            <ul>{toc.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+            <ul className="spine">{toc.map(([id, label], i) => {
+              const at = toc.findIndex(([x]) => x === cur);
+              return <li key={id} className={i < at ? "is-past" : i === at ? "is-now" : ""}><a href={`#${id}`} aria-current={id === cur ? "location" : undefined}>{label}</a></li>;
+            })}</ul>
           </nav>
           <div className="docs__body">
             <section id="quick" aria-labelledby="h-quick">

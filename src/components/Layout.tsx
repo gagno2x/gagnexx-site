@@ -7,6 +7,7 @@ import { DzeMark } from "./Brand";
 import { Sheet } from "./Sheet";
 import { AppearancePanel } from "./AppearancePanel";
 import { pageMeta, type PageKey } from "../meta";
+import { Backdrop, type BackdropVariant } from "./Backdrop";
 
 export function InviteButton({ size = "md", className = "" }: { size?: "md" | "lg" | "sm"; className?: string }) {
   const { t } = useLang();
@@ -83,8 +84,10 @@ export function Layout({ page, children }: { page: PageKey; children: ReactNode 
     { to: to("/docs"), label: t.nav.docs },
   ];
 
+  const variant: BackdropVariant = page === "home" ? "home" : page === "commands" ? "commands" : page === "demo" ? "demo" : "docs";
   return (
     <>
+      <Backdrop variant={variant} />
       <a className="skip" href="#main">{t.skip}</a>
       <header className="topbar">
         <div className="wrap topbar__in">

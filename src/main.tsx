@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 import "./fonts";
 import "./styles/base.css";
 import "./styles/app.css";
+import "./styles/graph.css";
 import { App } from "./App";
 
 const root = document.getElementById("root")!;

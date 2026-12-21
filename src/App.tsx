@@ -1,5 +1,7 @@
 import { Link, Route, Routes } from "react-router";
 import { ThemeProvider } from "./theme/ThemeProvider";
+import { BusProvider } from "./demos/bus";
+import { BackdropProvider } from "./components/Backdrop";
 import { Home } from "./pages/Home";
 import { Commands } from "./pages/Commands";
 import { Demo } from "./pages/Demo";
@@ -32,12 +34,16 @@ const pages = [
 export function App() {
   return (
     <ThemeProvider>
+      <BusProvider>
+      <BackdropProvider>
       <Routes>
         {["/", "/en/"].map((prefix) => pages.map((p) => (
           <Route key={prefix + p.path} path={prefix + p.path} element={p.el} />
         )))}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </BackdropProvider>
+      </BusProvider>
     </ThemeProvider>
   );
 }

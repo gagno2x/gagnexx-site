@@ -34,8 +34,8 @@ const P = {
   mod: { ru: "Модераторы; бот проверяет права и иерархию ролей", en: "Moderators; the bot checks permissions and role hierarchy" },
 } satisfies Record<string, L10n>;
 
-const OWNER = new Set(["welcome", "custom", "emoji", "gx-setup", "gx-settings", "gx-logs", "gx-staff", "gx-modules", "automod", "confession-setup", "voice-setup", "roles-add", "levels", "fun-gif", "fun-sticker"]);
-const STAFF = new Set(["gx-brief", "mod", "mod-purge", "case", "ticket-transcript", "lockdown", "suggestion", "confession-mod", "announce-create", "announce-panel", "announce-stats", "ban", "kick", "mute", "unmute", "warn"]);
+const OWNER = new Set(["ticket-panel", "welcome", "custom", "emoji", "gx-setup", "gx-settings", "gx-logs", "gx-staff", "gx-modules", "automod", "confession-setup", "voice-setup", "roles-add", "levels", "fun-gif", "fun-sticker"]);
+const STAFF = new Set(["ticket-staff", "gx-brief", "mod", "mod-purge", "case", "ticket-transcript", "lockdown", "suggestion", "confession-mod", "announce-create", "announce-panel", "announce-stats", "ban", "kick", "mute", "unmute", "warn"]);
 const c = (id: string, name: string, module: ModuleId, ru: string, en: string, extra: Partial<Command> = {}): Command =>
   ({ id, name, module, kind: "slash", desc: { ru, en }, audience: OWNER.has(id) ? "owner" : STAFF.has(id) ? "staff" : "member", ...extra });
 
@@ -103,6 +103,9 @@ export const commands: Command[] = [
   c("appeal", "/appeal", "moderation", "Апелляция на наказание, в том числе для забаненных через сервер поддержки", "Appeal a punishment, including banned users via a support server", { example: "/appeal", keys: { ru: "апелляция обжаловать разбан", en: "appeal unban" } }),
 
   // Tickets
+  c("ticket-panel", "/ticket panel create · category · publish · list", "tickets", "Панели обращений: создать панель, добавить тему (приватный канал или ветка, роль стаффа), опубликовать", "Ticket panels: create a panel, add a topic (private channel or thread, staff role), publish", { example: "/ticket panel category panel:1 label:Баг", keys: { ru: "тикет панель тема поддержка", en: "ticket panel topic support" } }),
+  c("ticket-close", "/ticket close · reopen", "tickets", "Закрыть тикет с причиной или открыть снова. Закрыть может автор или стафф", "Close a ticket with a reason or reopen it. The opener or staff can close", { example: "/ticket close reason:Решено", keys: { ru: "закрыть тикет", en: "close ticket" } }),
+  c("ticket-staff", "/ticket claim · assign · status · add · remove", "tickets", "Работа стаффа: взять тикет, назначить ответственного, сменить статус, добавить или убрать участника", "Staff tools: claim, assign, change status, add or remove a member", { example: "/ticket assign user:@Модератор", perm: { ru: "Только стафф темы", en: "Topic staff only" }, keys: { ru: "назначить ответственный статус", en: "assign status claim" } }),
   c("ticket-transcript", "/ticket transcript", "tickets", "Транскрипт тикета, только для стаффа. Хранится ограниченный срок", "Ticket transcript, staff only. Kept for a limited time", { example: "/ticket transcript", perm: P.staff, keys: { ru: "тикет поддержка обращение транскрипт", en: "ticket support transcript" } }),
 
   // Roles

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { commands, type Audience, type Command } from "../data/commands";
 import { moduleById, modules, type ModuleId } from "../data/modules";
@@ -19,6 +19,52 @@ const PARAM: Record<string, { ru: string; en: string }> = { "@member": { ru: "у
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/[/·_-]+/g, " ").replace(/\s+/g, " ").trim();
 const haystack = (c: Command, lang: Lang) => norm([c.name, c.desc[lang], moduleById[c.module].name[lang], c.keys?.[lang] ?? "", c.example ?? ""].join(" "));
 const ROLES: (Audience | "all")[] = ["all", "member", "staff", "owner"];
+
+/** Wraps search words in <mark>, ignoring case and ё/е, without touching the original text. */
+function Hl({ text, words }: { text: string; words: string[] }): ReactNode {
+  if (!words.length) return text;
+  const low = text.toLowerCase().replace(/ё/g, "е");
+  const marks: [number, number][] = [];
+  for (const w of words) { let i = low.indexOf(w); while (i >= 0 && w) { marks.push([i, i + w.length]); i = low.indexOf(w, i + w.length); } }
+  if (!marks.length) return text;
+  marks.sort((a, b) => a[0] - b[0]);
+  const out: ReactNode[] = []; let at = 0;
+  marks.forEach(([a, b], k) => { if (a < at) return; if (a > at) out.push(text.slice(at, a)); out.push(<mark key={k}>{text.slice(a, b)}</mark>); at = b; });
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
+/** A thin trail from the module's node in the rail to the selected command row, redrawn on scroll and resize. */
+function Trail({ host, from, to, dep }: { host: React.RefObject<HTMLDivElement | null>; from: string | null; to: string | null; dep: unknown }) {
+  const [d, setD] = useState<string | null>(null);
+  const calc = useCallback(() => {
+    const h = host.current;
+    const a = from ? h?.querySelector<HTMLElement>(`[data-rail="${from}"] .rail__dot`) : null;
+    const b = to ? document.getElementById(`cmd-${to}`) : null;
+    if (!h || !a || !b || getComputedStyle(a).display === "none") { setD(null); return; }
+    const hr = h.getBoundingClientRect(), ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const x1 = ar.right - hr.left, y1 = ar.top + ar.height / 2 - hr.top;
+    const x2 = br.left - hr.left, y2 = br.top + 26 - hr.top;
+    const mx = (x1 + x2) / 2;
+    setD(`M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+  }, [host, from, to]);
+  useLayoutEffect(() => {
+    calc();
+    // Fonts and the sticky rail can still move things after the first paint; measure again shortly after.
+    const r = requestAnimationFrame(calc), t = setTimeout(calc, 250);
+    const ro = new ResizeObserver(() => calc());
+    if (host.current) ro.observe(host.current);
+    return () => { cancelAnimationFrame(r); clearTimeout(t); ro.disconnect(); };
+  }, [calc, dep, host]);
+  useEffect(() => {
+    let raf = 0;
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(calc); };
+    window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+  }, [calc]);
+  if (!d) return null;
+  return <svg className="trail" aria-hidden="true"><path d={d} /><circle r="3.5" className="trail__end" cx={d.split(" ").slice(-2)[0]} cy={d.split(" ").slice(-1)[0]} /></svg>;
+}
 
 export function Commands() {
   const { t, lang, to } = useLang();
@@ -45,6 +91,14 @@ export function Commands() {
   const found = index.filter(({ c, text }) => (!active || c.module === active) && (role === "all" || c.audience === role) && words.every((w) => text.includes(w))).map((x) => x.c);
   const groups = modules.map((m) => ({ m, items: found.filter((c) => c.module === m.id) })).filter((g) => g.items.length);
   const filtered = !!q || !!active || role !== "all";
+  const host = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Search selects the first matching command; a press on a row selects that one.
+  const shown = groups.flatMap(({ m, items }) => intentGroups(m.id, items, lang).flatMap((g) => g.items));
+  const sel = (picked && found.some((c) => c.id === picked) ? picked : words.length ? shown[0]?.id : null) ?? null;
+  const selMod = sel ? commands.find((c) => c.id === sel)!.module : active;
+  const counts = new Map(modules.map((m) => [m.id, found.filter((c) => c.module === m.id).length]));
+  useEffect(() => { if (q) setPicked(null); }, [q]);
 
   return (
     <Layout page="commands">
@@ -82,6 +136,23 @@ export function Commands() {
           {filtered && <button type="button" className="btn btn--sm btn--quiet" onClick={() => { update({ q: "", module: null, role: "all" }); input.current?.focus(); }}><Icon name="reset" size={16} /> {k.reset}</button>}
         </div>
 
+        <div className="cmdgrid" ref={host}>
+          <nav className="rail" aria-label={k.module}>
+            <ul>
+              {modules.map((m) => {
+                const n = counts.get(m.id) ?? 0;
+                return (
+                  <li key={m.id} data-rail={m.id} className={`${selMod === m.id ? "is-on" : ""} ${n === 0 ? "is-empty" : ""} ${words.length && n ? "is-match" : ""}`}>
+                    <button type="button" className="rail__btn" aria-pressed={active === m.id} onClick={() => update({ module: active === m.id ? null : m.id })}>
+                      <span className="rail__dot" aria-hidden="true" /><span className="rail__name">{m.short[lang]}</span><span className="rail__n">{n}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <Trail host={host} from={selMod ?? null} to={sel} dep={`${sel}-${found.length}-${lang}`} />
+          <div className="cmdlist">
         {found.length === 0 ? (
           <div className="empty panel">
             <p><strong>{k.empty}</strong></p>
@@ -94,11 +165,13 @@ export function Commands() {
             {intentGroups(m.id, items, lang).map((g) => (
               <div key={g.label} className="cintent">
                 <h3 className="cintent__title">{g.label}</h3>
-                <ul className="clist">{g.items.map((c) => <CommandRow key={c.id} c={c} lang={lang} />)}</ul>
+                <ul className="clist">{g.items.map((c) => <CommandRow key={c.id} c={c} lang={lang} words={words} on={sel === c.id} onPick={() => setPicked(c.id)} />)}</ul>
               </div>
             ))}
           </section>
         ))}
+          </div>
+        </div>
         <p className="small muted"><Link to={to("/docs") + "#perms"}>{k.perms}</Link></p>
       </div>
     </Layout>
@@ -120,7 +193,7 @@ function intentGroups(id: ModuleId, items: Command[], lang: Lang) {
 }
 
 /** A command card answers four questions: what it does, who can run it, what to type and what comes back. */
-function CommandRow({ c, lang }: { c: Command; lang: Lang }) {
+function CommandRow({ c, lang, words, on, onPick }: { c: Command; lang: Lang; words: string[]; on: boolean; onPick: () => void }) {
   const { t } = useLang();
   const k = t.commands;
   const x = Q[lang];
@@ -128,13 +201,13 @@ function CommandRow({ c, lang }: { c: Command; lang: Lang }) {
   const params = paramsOf(c.example);
   const how = c.kind === "user" ? x.user : c.kind === "message" ? x.message : null;
   return (
-    <li className="crow" id={anchor}>
+    <li className={`crow ${on ? "is-on" : ""}`} id={anchor} onClick={onPick} onFocusCapture={onPick}>
       <div className="crow__head">
-        <h4 className="crow__name">{c.kind === "slash" ? <code>{c.name}</code> : <span className="crow__ctx">{c.name}</span>}</h4>
+        <h4 className="crow__name">{c.kind === "slash" ? <code><Hl text={c.name} words={words} /></code> : <span className="crow__ctx"><Hl text={c.name} words={words} /></span>}</h4>
         <a className="crow__anchor" href={`#${anchor}`} aria-label={`${k.linkTo} ${c.name}`}><Icon name="link" size={16} /></a>
       </div>
       <dl className="crow__qa">
-        <div><dt>{x.what}</dt><dd>{c.desc[lang]}</dd></div>
+        <div><dt>{x.what}</dt><dd><Hl text={c.desc[lang]} words={words} /></dd></div>
         <div><dt>{x.who}</dt><dd><span className={`aud aud--${c.audience}`}>{k.roles[c.audience]}</span>{c.perm && <span className="crow__perm"> {c.perm[lang]}</span>}</dd></div>
         <div><dt>{x.params}</dt><dd>
           {how ? how : params.length ? <span className="crow__params">{params.map((p) => <code key={p} className="cmd">{PARAM[p]?.[lang] ?? p}</code>)}</span> : x.none}

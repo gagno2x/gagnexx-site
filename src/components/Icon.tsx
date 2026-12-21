@@ -1,7 +1,8 @@
 import type { IconName } from "../data/modules";
 
 export type UiIcon = IconName | "copy" | "check" | "search" | "palette" | "close" | "menu" | "link" | "reset" | "discord" | "external" | "arrow"
-  | "sun" | "moon" | "monitor" | "chevron" | "list" | "map" | "cube" | "user" | "play" | "server" | "alert";
+  | "sun" | "moon" | "monitor" | "chevron" | "list" | "map" | "cube" | "user" | "play" | "server" | "alert"
+  | "chat" | "file" | "bell" | "clock" | "target" | "pipette";
 
 /** Line icons on a 24px grid, 1.7px stroke. */
 const paths: Record<UiIcon, string> = {
@@ -42,6 +43,12 @@ const paths: Record<UiIcon, string> = {
   play: "M7 4l13 8-13 8V4z",
   server: "M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01",
   alert: "M12 3l10 18H2L12 3zM12 10v5M12 18h.01",
+  chat: "M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5",
+  file: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+  bell: "M6 16V11a6 6 0 0112 0v5l2 2H4l2-2zM10 20a2 2 0 004 0",
+  clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
+  target: "M12 20a8 8 0 100-16 8 8 0 000 16zM12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3",
+  pipette: "M14 4l6 6-2 2-6-6 2-2zM12 6l-8 8v4h4l8-8",
 };
 
 export function Icon({ name, size = 20, className }: { name: UiIcon; size?: number; className?: string }) {

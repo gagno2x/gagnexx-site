@@ -51,7 +51,7 @@ export const INTENTS: Partial<Record<ModuleId, I[]>> = {
   announce: [[L("Сделать объявление", "Make an announcement"), ["announce-create"]], [L("Подписка и охват", "Subscriptions and reach"), ["announce-panel", "announce-stats"]]],
   custom: [[L("Запустить свою команду", "Run a custom command"), ["c"]], [L("Создать и управлять", "Create and manage"), ["custom"]], [L("Эмодзи бота", "The bot's emojis"), ["emoji"]]],
   utility: [[L("Напомнить", "Get reminded"), ["remind"]], [L("Узнать сведения", "Look things up"), ["userinfo", "serverinfo", "avatar"]]],
-  tickets: [[L("Сохранить переписку", "Keep the conversation"), ["ticket-transcript"]]],
+  tickets: [[L("Настроить панель", "Set up a panel"), ["ticket-panel"]], [L("Работать с тикетом", "Work on a ticket"), ["ticket-staff", "ticket-close"]], [L("Сохранить переписку", "Keep the conversation"), ["ticket-transcript"]]],
   roles: [[L("Панель ролей", "Role panel"), ["roles-add"]], [L("Приветствие и правила", "Welcome and rules"), ["welcome"]]],
   protection: [[L("Защитить от спама и рейда", "Protect from spam and raids"), ["automod", "lockdown"]]],
 };
@@ -104,6 +104,9 @@ export const REPLY: Record<string, L10n> = {
   "fun-sticker": L("Подтверждение: какие стикеры бот теперь подставляет", "Confirmation of which stickers the bot now uses"),
   suggest: L("Карточка идеи с голосованием 👍/👎 и веткой обсуждения", "An idea card with 👍/👎 voting and a discussion thread"),
   suggestion: L("Новый статус на карточке; автор получает уведомление", "The new status on the card; the author is notified"),
+  "ticket-panel": L("Панель с меню тем; по выбору темы открывается форма", "A panel with a topic menu; picking a topic opens the form"),
+  "ticket-close": L("«Тикет закрыт»; доступ автора снимается, канал удалится позже", "“Ticket closed”; the opener loses access, the channel is deleted later"),
+  "ticket-staff": L("Подтверждение: «Ответственный: …» или «Статус: …»", "Confirmation: “Assignee: …” or “Status: …”"),
   confess: L("Пост в канале анонимок, со строкой «Кому», если она заполнена", "A post in the confessions channel, with a “To” line if filled in"),
   c: L("Карточка с ответом команды, картинкой и цветом; никого не пингует", "A card with the command's reply, image and colour; pings no one"),
   custom: L("Подтверждение: «Команда создана: /c имя», список или удаление", "Confirmation: “Command created: /c name”, the list, or the removal"),
