@@ -27,7 +27,7 @@ main, .footer { position: relative; z-index: 1; }
 /* ---------- Graph ---------- */
 .gw {
   position: relative; height: clamp(540px, 66vh, 680px); border-radius: 20px; overflow: hidden; touch-action: none;
-  background: radial-gradient(120% 90% at 40% 45%, color-mix(in srgb, var(--surface) 70%, transparent), color-mix(in srgb, var(--bg) 40%, transparent) 70%);
+  background: radial-gradient(120% 90% at 40% 45%, color-mix(in srgb, var(--surface) 38%, transparent), color-mix(in srgb, var(--bg) 18%, transparent) 70%);
   border: 1px solid var(--line); cursor: grab; user-select: none;
 }
 .gw.is-drag { cursor: grabbing; }
@@ -416,3 +416,27 @@ mark { background: var(--accent-soft); color: var(--text); border-radius: 3px; p
   .branch { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .branch__links { margin-left: 6px; }
 }
+
+/* ---------- Press feedback (src/lib/pressFx.ts) ---------- */
+.pfx-host { position: relative; }
+.pfx-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
+.pfx { position: absolute; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, currentColor 42%, transparent) 0, color-mix(in srgb, currentColor 20%, transparent) 45%, transparent 70%); transform: scale(0); opacity: 1; animation: pfx-grow 560ms cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes pfx-grow { 60% { opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
+.btn > :not(.pfx-clip), .swatch > :not(.pfx-clip), .pick > :not(.pfx-clip) { position: relative; z-index: 1; }
+
+.gnode__dot { position: relative; }
+.pfx-ring { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; min-width: 30px; min-height: 30px; border-radius: 999px; border: 1.5px solid var(--accent); transform: translate(-50%, -50%) scale(1); pointer-events: none; animation: pfx-ring 620ms cubic-bezier(.2,.7,.2,1) forwards; box-shadow: 0 0 18px -2px var(--accent-soft); }
+.ghub .pfx-ring, .gleaf .pfx-ring { border-radius: inherit; }
+@keyframes pfx-ring { from { opacity: 0.9; } to { transform: translate(-50%, -50%) scale(2.3); opacity: 0; } }
+.gnode.is-pressed .gnode__dot { animation: pfx-pop 380ms cubic-bezier(.3,1.6,.5,1); }
+.ghub.is-pressed, .gleaf.is-pressed { animation: pfx-pop-box 380ms cubic-bezier(.3,1.6,.5,1); }
+@keyframes pfx-pop { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
+@keyframes pfx-pop-box { 0% { scale: 0.94; } 100% { scale: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pfx, .pfx-ring { display: none; }
+  .gnode.is-pressed .gnode__dot, .ghub.is-pressed, .gleaf.is-pressed { animation: none; }
+}
+
+/* The bot's own avatar is the site's logo. */
+.brand__avatar { border-radius: 50%; flex: none; object-fit: cover; box-shadow: 0 0 0 1px var(--edge), 0 4px 12px -6px rgb(0 0 0 / 0.7); }

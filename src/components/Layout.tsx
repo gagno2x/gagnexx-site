@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { serverInviteUrl, site } from "../data/site";
 import { useLang } from "../i18n/useLang";
 import { Icon } from "./Icon";
-import { DzeMark } from "./Brand";
+import { BotAvatar } from "./Brand";
 import { Sheet } from "./Sheet";
 import { AppearancePanel } from "./AppearancePanel";
 import { pageMeta, type PageKey } from "../meta";
@@ -92,7 +92,7 @@ export function Layout({ page, children }: { page: PageKey; children: ReactNode 
       <header className="topbar">
         <div className="wrap topbar__in">
           <Link to={to("/")} className="brand">
-            <DzeMark size={30} />
+            <BotAvatar size={32} className="brand__avatar" eager />
             <span className="brand__name">{site.botName}</span>
           </Link>
           <nav className={`nav ${menu ? "is-open" : ""}`} aria-label={t.nav.main} id="site-nav">
@@ -117,7 +117,7 @@ export function Layout({ page, children }: { page: PageKey; children: ReactNode 
       <main id="main" tabIndex={-1}>{children}</main>
       <footer className="footer">
         <div className="wrap footer__in">
-          <span className="footer__brand"><DzeMark size={22} /> {t.footer.version(site.version)}</span>
+          <span className="footer__brand"><BotAvatar size={22} className="brand__avatar" /> {t.footer.version(site.version)}</span>
           <p className="muted small">{t.footer.free}</p>
           <p className="footer__sign" lang="ru">{t.footer.made}</p>
         </div>

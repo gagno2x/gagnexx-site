@@ -18,11 +18,11 @@ export function DzeMark({ size = 32, className, title }: { size?: number; classN
 const asset = (f: string) => `${import.meta.env.BASE_URL}img/${f}`;
 
 /** Gagnidze's real Discord avatar, cut to a circle. */
-export function BotAvatar({ size = 72, label, className }: { size?: number; label?: string; className?: string }) {
+export function BotAvatar({ size = 72, label, className, eager }: { size?: number; label?: string; className?: string; eager?: boolean }) {
   const src = size > 120 ? "avatar-512.jpg" : size > 48 ? "avatar-192.jpg" : "avatar-96.jpg";
   return (
     <img className={`bot-avatar ${className ?? ""}`} src={asset(src)} width={size} height={size} alt={label ?? ""} aria-hidden={label ? undefined : true}
-      decoding="async" loading="lazy" draggable={false} />
+      decoding="async" loading={eager ? "eager" : "lazy"} draggable={false} />
   );
 }
 

@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, Route, Routes } from "react-router";
+import { installPressFx } from "./lib/pressFx";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { BusProvider } from "./demos/bus";
 import { BackdropProvider } from "./components/Backdrop";
@@ -32,6 +34,7 @@ const pages = [
 ];
 
 export function App() {
+  useEffect(() => installPressFx(), []);
   return (
     <ThemeProvider>
       <BusProvider>
