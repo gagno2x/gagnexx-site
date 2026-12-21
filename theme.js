@@ -12,7 +12,7 @@
    * bg, surface, raised, line (decorative), edge (meaningful border, 3:1), text, text2, accent + states.
    */
   var PRESETS = {
-    // Obsidian: black volcanic glass under one narrow side light. Near-black face, silver highlight on top, cold silver for choice.
+    // Obsidian: a matte graphite workspace with cold silver for choice, after Obsidian's graph view.
     obsidian: { kind: "dark", bg: "#08090C", surface: "#111318", raised: "#1A1D24", hoverC: "#232731", line: "#2A2E37", edge: "#6E7889", text: "#EEF1F5", text2: "#A9B1BE", accent: "#C9D3DF", ink: "#0B0D11", focus: "#E6ECF3", ok: "#8DD6AF", warn: "#F0C481", err: "#F2A2A7", sheen: "#E6ECF3", rim: "#8A94A6", base: "#030405", bevel: "rgb(230 236 243 / 0.16)" },
     // Graphite: charcoal with bone-white action colour.
     graphite: { kind: "dark", bg: "#151618", surface: "#1D1F23", raised: "#272A2F", hoverC: "#30343A", line: "#34373D", edge: "#7A7F88", text: "#EFEFEF", text2: "#B0B3B9", accent: "#E2D9C6", ink: "#17140E", focus: "#F1EADB", ok: "#86D1A4", warn: "#EDC27A", err: "#F0A0A0", sheen: "#E9E6DF", rim: "#8C8F96", base: "#0A0B0C", bevel: "rgb(255 250 240 / 0.12)" },
@@ -117,6 +117,7 @@
     for (var k in map) r.style.setProperty("--" + k, map[k]);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t.bg);
+    try { window.dispatchEvent(new Event("gx-theme")); } catch (_e) { /* old browsers */ }
     return t;
   }
 
