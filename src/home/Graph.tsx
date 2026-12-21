@@ -72,14 +72,29 @@ export function Graph({ initial }: { initial?: ModuleId | null }) {
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     let px = freeW / 2 - oxk - cx * sc, py = size.h / 2 - oyk - cy * sc;
     const mx = must.map((p) => oxk + px + p.x * sc), my = must.map((p) => oyk + py + p.y * sc);
-    const pad = 70;
-    if (Math.min(...mx) < pad) px += pad - Math.min(...mx);
-    if (Math.max(...mx) > freeW - pad) px -= Math.max(...mx) - (freeW - pad);
+    // Command labels hang left and right of their point, so the side padding covers a label's width.
+    const pad = 70, side = 120 * sc;
+    if (Math.min(...mx) < side) px += side - Math.min(...mx);
+    if (Math.max(...mx) > freeW - side) px -= Math.max(...mx) - (freeW - side);
     if (Math.min(...my) < pad) py += pad - Math.min(...my);
     if (Math.max(...my) > size.h - 40) py -= Math.max(...my) - (size.h - 40);
     setZoom(k);
     setPan({ x: px, y: py });
   }, [base, size.w, size.h, wide]);
+
+  const frameModule = useCallback((id: ModuleId) => {
+    const own = [NODE[id], ...leaves(id, Math.min(4, topCommands(id, 4).length))];
+    const rel = links.filter((l) => l.from === id || l.to === id).map((l) => NODE[l.from === id ? l.to : l.from]);
+    frame([...own, ...rel], own);
+  }, [frame]);
+
+  // A module opened from the address (?module=levels) is framed as soon as the workspace has a size.
+  const framedInitial = useRef(false);
+  useEffect(() => {
+    if (framedInitial.current || !initial || !size.w) return;
+    framedInitial.current = true;
+    frameModule(initial);
+  }, [initial, size.w, frameModule]);
 
   const choose = (f: Exclude<Focus, null>) => {
     quiet.current = performance.now() + 500;
@@ -88,9 +103,7 @@ export function Graph({ initial }: { initial?: ModuleId | null }) {
     setOpen(f);
     // Frame the module with its leaves and linked modules, so a lit link is in view next to the card.
     if (f.kind === "module") {
-      const own = [NODE[f.id], ...leaves(f.id, Math.min(4, topCommands(f.id, 4).length))];
-      const rel = links.filter((l) => l.from === f.id || l.to === f.id).map((l) => NODE[l.from === f.id ? l.to : l.from]);
-      frame([...own, ...rel], own);
+      frameModule(f.id);
     } else {
       const pts = [HUB[f.id], ...groups.find((g) => g.id === f.id)!.items.map((m) => NODE[m])];
       frame(pts, pts);
